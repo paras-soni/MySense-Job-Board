@@ -1,0 +1,120 @@
+import csv
+import io
+
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.http import Http404, HttpResponse
+from django.shortcuts import render
+from django.utils import timezone
+from openpyxl import Workbook
+from openpyxl.cell import WriteOnlyCell
+
+from . import queries as q
+from .models import FIELD_LABELS
+
+PAGE_SIZE = 50
+
+
+def _filtered(request):
+    p = q.parse_params(request)
+    qs = q.apply_order(q.apply_filters(p), p).select_related("portal")
+    return p, qs
+
+
+@login_required
+def search(request):
+    p, qs = _filtered(request)
+    extras = q.extra_headers(qs) if p.extra else []
+    paginator = Paginator(qs, PAGE_SIZE)
+    page = paginator.get_page(request.GET.get("page"))
+
+    columns = []
+    for key in p.fields:
+        is_current = p.sort == key
+        next_dir = "desc" if is_current and p.dir == "asc" else "asc"
+        columns.append({
+            "label": FIELD_LABELS[key],
+            "url": "?" + q.build_qs(p, sort=key, dir=next_dir),
+            "arrow": ("▲" if p.dir == "asc" else "▼") if is_current else "",
+        })
+    columns += [{"label": name, "url": None, "arrow": ""} for name in extras]
+
+    rows = [q.display_cells(job, p.fields, extras) for job in page]
+    selected_statuses = {s.casefold() for s in p.statuses}
+
+    return render(request, "jobsearch/search.html", {
+        "p": p,
+        "page": page,
+        "total": paginator.count,
+        "columns": columns,
+        "rows": rows,
+        "base_qs": q.build_qs(p),
+        "portal_options": [
+            {**o, "checked": o["id"] in p.portals} for o in q.active_portals()
+        ],
+        "status_options": [
+            {"value": s, "checked": s.casefold() in selected_statuses} for s in q.status_options()
+        ],
+        "field_options": [
+            {"key": k, "label": label, "checked": k in p.fields}
+            for k, label in FIELD_LABELS.items()
+        ],
+    })
+
+
+def _safe_text(value):
+    """Stop spreadsheet apps from treating imported text as a formula."""
+    if isinstance(value, str) and value != q.BLANK and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
+def _export_rows(qs, p, extras):
+    for job in qs.iterator(chunk_size=2000):
+        yield job, q.display_cells(job, p.fields, extras)
+
+
+def _filename(ext):
+    return f"jobs_{timezone.localtime().strftime('%Y-%m-%d_%H%M')}.{ext}"
+
+
+@login_required
+def export(request, fmt):
+    if fmt not in ("csv", "xlsx"):
+        raise Http404
+    p, qs = _filtered(request)
+    extras = q.extra_headers(qs) if p.extra else []
+    headers = [FIELD_LABELS[k] for k in p.fields] + extras
+
+    if fmt == "csv":
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response.write("﻿")  # BOM so Excel reads UTF-8 correctly
+        writer = csv.writer(response)
+        writer.writerow(headers)
+        for _job, cells in _export_rows(qs, p, extras):
+            writer.writerow([_safe_text(c) for c in cells])
+    else:
+        wb = Workbook(write_only=True)
+        ws = wb.create_sheet("Jobs")
+        ws.freeze_panes = "A2"
+        ws.append(headers)
+        rate_col = p.fields.index("bill_rate") if "bill_rate" in p.fields else None
+        for job, cells in _export_rows(qs, p, extras):
+            out = []
+            for i, value in enumerate(cells):
+                if i == rate_col and job.bill_rate is not None:
+                    cell = WriteOnlyCell(ws, value=float(job.bill_rate))  # real number in Excel
+                else:
+                    cell = WriteOnlyCell(ws, value=value)
+                    if isinstance(value, str):
+                        cell.data_type = "s"  # never a formula, even if it starts with "="
+                out.append(cell)
+            ws.append(out)
+        buf = io.BytesIO()
+        wb.save(buf)
+        response = HttpResponse(
+            buf.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+    response["Content-Disposition"] = f'attachment; filename="{_filename(fmt)}"'
+    return response

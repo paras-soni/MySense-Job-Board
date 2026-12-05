@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Sheets · Job Sheets{% endblock %}
+{% block content %}
+<div class="toolbar">
+  <div>
+    <h1>Sheets</h1>
+    <div class="muted" style="font-size:14px">One current sheet per portal.</div>
+  </div>
+  {% if user.is_admin %}
+    <button type="button" class="btn danger secondary"
+            {% if not has_sheets %}disabled{% else %}
+            data-confirm-url="{% url 'sheets_delete_all' %}"
+            data-confirm-message="This permanently deletes ALL sheets and their jobs for every portal. This cannot be undone."
+            data-confirm-typed="1" data-confirm-danger="1" data-confirm-label="Delete all"{% endif %}>
+      Delete all sheets
+    </button>
+  {% endif %}
+</div>
+
+<div class="card scroll">
+  {% if rows %}
+  <table>
+    <thead>
+      <tr><th>Portal</th><th>Status</th><th>Uploaded by</th><th>Uploaded at</th><th>Jobs</th><th></th></tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}
+      <tr>
+        <td><b>{{ row.portal.name }}</b></td>
+        {% if row.sheet %}
+          <td><span class="badge ok">Uploaded</span>
+              {% if row.sheet.uploaded_by_admin %}<span class="badge" title="Uploaded by an admin">Admin sheet</span>{% endif %}</td>
+          <td>{{ row.sheet.uploaded_by.name }}</td>
+          <td>{{ row.sheet.uploaded_at|date:"d M Y, H:i" }}</td>
+          <td>{{ row.sheet.job_count }}</td>
+        {% else %}
+          <td><span class="badge">Empty</span></td>
+          <td class="muted">-</td><td class="muted">-</td><td class="muted">-</td>
+        {% endif %}
+        <td>
+          <div class="actions" style="justify-content:flex-end">
+            {% if not row.sheet %}
+              <a class="btn" href="{% url 'upload' row.portal.pk %}">Upload</a>
+            {% else %}
+              <a class="btn secondary" href="{% url 'upload' row.portal.pk %}">Edit</a>
+            {% endif %}
+            {% if user.is_admin and row.sheet %}
+              <button type="button" class="btn danger secondary"
+                      data-confirm-url="{% url 'sheet_delete' row.portal.pk %}"
+                      data-confirm-message="Permanently delete the {{ row.portal.name }} sheet ({{ row.sheet.job_count }} jobs)? This cannot be undone."
+                      data-confirm-danger="1" data-confirm-label="Delete">Delete</button>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <p class="muted" style="margin:0">No active portals yet.
+      {% if user.is_admin %}Add one in the <a href="{% url 'admin:portals_portal_add' %}">admin area</a>.{% else %}Ask an admin to set one up.{% endif %}</p>
+  {% endif %}
+</div>
+{% include "sheets/_confirm_dialog.html" %}
+{% endblock %}

@@ -1,0 +1,46 @@
+<dialog id="confirm-dialog">
+  <form method="post" id="confirm-form">
+    {% csrf_token %}
+    <p id="confirm-message" style="margin-top:0"></p>
+    <div id="typed-wrap" hidden>
+      <p>Type <b>DELETE</b> to confirm:</p>
+      <input name="confirm_text" id="confirm-text" autocomplete="off" style="width:100%;padding:8px">
+    </div>
+    <menu>
+      <button type="button" class="btn secondary" id="confirm-cancel">Cancel</button>
+      <button type="submit" class="btn" id="confirm-ok">Confirm</button>
+    </menu>
+  </form>
+</dialog>
+<script>
+(function () {
+  var dlg = document.getElementById("confirm-dialog");
+  var form = document.getElementById("confirm-form");
+  var msg = document.getElementById("confirm-message");
+  var wrap = document.getElementById("typed-wrap");
+  var typed = document.getElementById("confirm-text");
+  var ok = document.getElementById("confirm-ok");
+  var needsTyping = false;
+
+  document.querySelectorAll("[data-confirm-url]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      form.action = btn.dataset.confirmUrl;
+      msg.textContent = btn.dataset.confirmMessage;
+      needsTyping = btn.dataset.confirmTyped === "1";
+      wrap.hidden = !needsTyping;
+      typed.value = "";
+      ok.disabled = needsTyping;
+      ok.className = "btn" + (btn.dataset.confirmDanger === "1" ? " danger" : "");
+      ok.textContent = btn.dataset.confirmLabel || "Confirm";
+      dlg.showModal();
+      if (needsTyping) typed.focus();
+    });
+  });
+  typed.addEventListener("input", function () {
+    ok.disabled = needsTyping && typed.value.trim() !== "DELETE";
+  });
+  document.getElementById("confirm-cancel").addEventListener("click", function () { dlg.close(); });
+  // Prevent double submission.
+  form.addEventListener("submit", function () { ok.disabled = true; });
+})();
+</script>

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if sheet %}Edit{% else %}Upload{% endif %} · {{ portal.name }}{% endblock %}
+{% block content %}
+<div class="toolbar"><h1>{% if sheet %}Edit{% else %}Upload{% endif %} sheet: {{ portal.name }}</h1>
+  <a href="{% url 'home' %}">← Back to sheets</a></div>
+<div class="card" style="max-width:560px">
+  {% if sheet %}
+    <p class="msg error" style="margin-top:0">
+      Uploading a new file will <b>permanently delete</b> the current sheet
+      ({{ sheet.job_count }} jobs, uploaded by {{ sheet.uploaded_by.name }}) and replace it.
+      You'll see a preview and be asked to confirm before anything changes.
+    </p>
+  {% endif %}
+  {% if error %}<div class="msg error">{{ error }}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <p><label>Excel file (.xlsx)<br>
+      <input type="file" name="file" accept=".xlsx" required style="margin-top:6px"></label></p>
+    <p class="muted" style="font-size:13px">Headers must be in row 1, one sheet per file.</p>
+    <button type="submit" class="btn">Upload &amp; preview</button>
+  </form>
+</div>
+{% endblock %}

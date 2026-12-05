@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Log in · Job Sheets{% endblock %}
+{% block content %}
+<div class="card" style="max-width:380px;margin:64px auto;">
+  <h2 style="margin-top:0">Log in</h2>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <p style="color:#b42318">Incorrect email or password, or the account is inactive.</p>
+    {% endif %}
+    <p><label>Email<br>
+      <input type="email" name="username" autofocus required style="width:100%;padding:8px"></label></p>
+    <p><label>Password<br>
+      <input type="password" name="password" required style="width:100%;padding:8px"></label></p>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" style="padding:8px 16px">Log in</button>
+  </form>
+  <p class="muted" style="font-size:13px;margin-bottom:0">
+    Forgot your password? Ask an admin to reset it.
+  </p>
+</div>
+{% endblock %}
