@@ -12,7 +12,6 @@ from openpyxl.cell import WriteOnlyCell
 
 from jobsheets.ui import status_pill
 from . import queries as q
-from .models import FIELD_LABELS
 
 PAGE_SIZE = 50
 
@@ -62,7 +61,7 @@ def search(request):
         is_current = p.sort == key
         next_dir = "desc" if is_current and p.dir == "asc" else "asc"
         columns.append({
-            "label": FIELD_LABELS[key],
+            "label": p.labels[key],
             "url": "?" + q.build_qs(p, sort=key, dir=next_dir),
             "arrow": ("▲" if p.dir == "asc" else "▼") if is_current else "",
         })
@@ -94,7 +93,7 @@ def search(request):
         ],
         "field_options": [
             {"key": k, "label": label, "checked": k in p.fields}
-            for k, label in FIELD_LABELS.items()
+            for k, label in p.labels.items()
         ],
     })
 
@@ -121,7 +120,7 @@ def export(request, fmt):
         raise Http404
     p, qs = _filtered(request)
     extras = q.extra_headers(qs) if p.extra else []
-    headers = [FIELD_LABELS[k] for k in p.fields] + extras
+    headers = [_safe_text(p.labels[k]) for k in p.fields] + extras
 
     if fmt == "csv":
         response = HttpResponse(content_type="text/csv; charset=utf-8")

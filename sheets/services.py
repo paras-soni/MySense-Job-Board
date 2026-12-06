@@ -128,6 +128,7 @@ def _apply_upload(user, pending):
                     bill_rate=None if r["bill_rate"] is None else Decimal(r["bill_rate"]),
                     status=r["status"],
                     extra=r["extra"],
+                    custom=r.get("custom", {}),  # previews made before an upgrade lack it
                 )
                 for r in rows
             ),

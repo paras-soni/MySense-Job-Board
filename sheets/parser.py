@@ -141,6 +141,7 @@ def parse_workbook(fileobj, mappings):
                 continue  # blank line, not a data row
             record = {"job_id": None, "bill_rate": None}
             record.update({f: BLANK for f in TEXT_FIELDS})
+            record["custom"] = {}
             extra = {}
             for idx, value in enumerate(row):
                 if idx in col_field:
@@ -149,8 +150,10 @@ def parse_workbook(fileobj, mappings):
                         record["job_id"] = clean_job_id(value)
                     elif f == StandardField.BILL_RATE:
                         record["bill_rate"] = parse_rate(value)
-                    else:
+                    elif f in TEXT_FIELDS:
                         record[f] = clean_text(value)
+                    else:  # a mapping option added by an admin
+                        record["custom"][f] = clean_text(value)
                 elif idx in col_extra:
                     extra[col_extra[idx]] = clean_text(value)
             if record["job_id"] is None:

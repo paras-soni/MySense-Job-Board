@@ -91,6 +91,45 @@
     });
   });
 
+  // Portal form: ordered column mappings.
+  var box = document.querySelector("[data-mappings]");
+  if (box) {
+    var list = box.querySelector("[data-rows]");
+    var template = box.querySelector("[data-row-template]");
+    var options = JSON.parse(document.getElementById("mapping-options").textContent);
+    var refresh = function () {
+      box.querySelector("[data-empty]").hidden = list.children.length > 0;
+    };
+    box.querySelector("[data-add-all]").addEventListener("click", function () {
+      var have = Array.prototype.map.call(list.querySelectorAll("[name=map_field]"), function (i) { return i.value; });
+      options.forEach(function (option) {
+        if (have.indexOf(option.key) >= 0) return;
+        var row = template.content.firstElementChild.cloneNode(true);
+        row.querySelector(".name").textContent = option.label;
+        row.querySelector("[name=map_field]").value = option.key;
+        var header = row.querySelector("[name=map_header]");
+        header.value = option.label;
+        header.setAttribute("aria-label", "Sheet column heading for " + option.label);
+        list.appendChild(row);
+      });
+      refresh();
+    });
+    box.querySelector("[data-clear]").addEventListener("click", function () {
+      list.textContent = "";
+      refresh();
+    });
+    list.addEventListener("click", function (e) {
+      var button = e.target.closest("button");
+      if (!button) return;
+      var row = button.closest("[data-row]");
+      if (button.hasAttribute("data-remove")) row.remove();
+      if (button.hasAttribute("data-up") && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+      if (button.hasAttribute("data-down") && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+      if (button.isConnected) button.focus();
+      refresh();
+    });
+  }
+
   document.querySelectorAll("[data-autosubmit]").forEach(function (el) {
     el.addEventListener("change", function () { el.form.submit(); });
   });

@@ -1,0 +1,9 @@
+<div class="order-row" data-row>
+  <span class="num"></span>
+  <b class="name">{{ row.label }}</b>
+  <input type="hidden" name="map_field" value="{{ row.field }}">
+  <input type="text" name="map_header" value="{{ row.header }}" aria-label="Sheet column heading for {{ row.label }}" maxlength="200">
+  <button type="button" class="btn small secondary" data-up aria-label="Move up">↑</button>
+  <button type="button" class="btn small secondary" data-down aria-label="Move down">↓</button>
+  <button type="button" class="btn small danger secondary" data-remove aria-label="Remove mapping">✕</button>
+</div>

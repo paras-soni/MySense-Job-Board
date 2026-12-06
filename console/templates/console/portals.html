@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Portals · MySense{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Portals</h1><p>Only active portals appear on Sheets and Search.</p></div>
+  <a class="btn" href="{% url 'm_portal_add' %}">Add portal</a>
+</div>
+<div class="card flush"><div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>Portal</th><th>State</th><th>Mapped columns</th><th>Jobs in sheet</th><th class="right">Actions</th></tr></thead>
+    <tbody>
+      {% for p in portals %}
+        <tr><td><b>{{ p.name }}</b></td>
+          <td>{% if p.is_active %}<span class="pill ok">Active</span>{% else %}<span class="pill">Inactive</span>{% endif %}</td>
+          <td>{{ p.mapped }}</td><td>{{ p.jobs_count|default_if_none:"-" }}</td>
+          <td class="right"><a class="btn small secondary" href="{% url 'm_portal_edit' p.pk %}">Edit</a></td></tr>
+      {% empty %}<tr><td colspan="5" class="muted">No portals yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}

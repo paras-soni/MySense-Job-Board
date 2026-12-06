@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Overview · MySense{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Overview</h1><p>Users, portals and recent activity.</p></div></div>
+<div class="stats">{% for label, value in stats %}<div class="stat">{{ label }}<b>{{ value }}</b></div>{% endfor %}</div>
+<div class="card flush">
+  <div class="card-head"><h2>Recent activity</h2><a href="{% url 'm_log' %}">Full activity log →</a></div>
+  {% include "console/_entries.html" %}
+</div>
+{% endblock %}

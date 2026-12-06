@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{% if target %}Edit user{% else %}Add user{% endif %} · MySense{% endblock %}
+{% block content %}
+<div class="page-head narrow">
+  <h1>{% if target %}Edit user: {{ target.name }}{% else %}Add user{% endif %}</h1>
+  <a href="{% url 'm_users' %}">← Back to users</a>
+</div>
+<form method="post" class="card narrow stack" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="action" value="save">
+  {{ form.non_field_errors }}
+  {% for field in form %}
+    {% if field.name == "is_active" %}
+      <div class="field"><label class="check">{{ field }} Active</label>{% if field.help_text %}<span class="hint">{{ field.help_text }}</span>{% endif %}</div>
+    {% else %}{% include "console/_field.html" %}{% endif %}
+  {% endfor %}
+  <div class="actions end"><button class="btn" type="submit">{% if target %}Save changes{% else %}Add user{% endif %}</button></div>
+</form>
+{% if target %}
+<form method="post" class="card narrow stack" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="action" value="password">
+  <h2>Reset password</h2>
+  {% for field in password_form %}{% include "console/_field.html" %}{% endfor %}
+  <div class="actions end"><button class="btn secondary" type="submit">Reset password</button></div>
+</form>
+{% endif %}
+{% endblock %}

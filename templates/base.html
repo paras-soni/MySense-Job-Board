@@ -31,13 +31,33 @@
   <div class="app">
     <nav class="sidebar" aria-label="Main">
       <div class="brand"><span class="mark" aria-hidden="true">MS</span><span class="label">MySense</span></div>
-      <a class="nav-item {% if current != 'search' %}active{% endif %}" href="{% url 'home' %}" title="Sheets">
+      <a class="nav-item {% if not request.section and current != 'search' %}active{% endif %}" href="{% url 'home' %}" title="Sheets">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span class="label">Sheets</span></a>
       <a class="nav-item {% if current == 'search' %}active{% endif %}" href="{% url 'search' %}" title="Search">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="label">Search</span></a>
       {% if user.is_admin %}
-      <a class="nav-item" href="{% url 'admin:index' %}" title="Admin">
-        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/></svg><span class="label">Admin</span></a>
+      <div class="nav-group{% if request.section == 'overview' or request.section == 'users' %} open{% endif %}" role="group" aria-label="General">
+        <div class="nav-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>General</span></div>
+        <div class="nav-items">
+          <a class="nav-item{% if request.section == 'overview' %} current" aria-current="page{% endif %}" href="{% url 'm_overview' %}" title="Overview"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span class="label">Overview</span></a>
+          <a class="nav-item{% if request.section == 'users' %} current" aria-current="page{% endif %}" href="{% url 'm_users' %}" title="Users"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.5 3.5 0 0 1 0 6.5M18 14c2 1 3 3 3 6"/></svg><span class="label">Users</span></a>
+        </div>
+      </div>
+      <div class="nav-group{% if request.section == 'portals' or request.section == 'mapping' or request.section == 'statuses' %} open{% endif %}" role="group" aria-label="Portals">
+        <div class="nav-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg><span>Portals</span></div>
+        <div class="nav-items">
+          <a class="nav-item{% if request.section == 'portals' %} current" aria-current="page{% endif %}" href="{% url 'm_portals' %}" title="Portals"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v12H3zM9 8V5h6v3"/></svg><span class="label">Portals</span></a>
+          <a class="nav-item{% if request.section == 'mapping' %} current" aria-current="page{% endif %}" href="{% url 'm_mapping' %}" title="Portal Mapping"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M14 7l-3-3M14 7l-3 3M20 17H10M10 17l3-3M10 17l3 3"/></svg><span class="label">Portal Mapping</span></a>
+          <a class="nav-item{% if request.section == 'statuses' %} current" aria-current="page{% endif %}" href="{% url 'm_statuses' %}" title="Statuses"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-8 8-8-8V4h8zM8 8h.01"/></svg><span class="label">Statuses</span></a>
+        </div>
+      </div>
+      <div class="nav-group{% if request.section == 'columns' or request.section == 'log' %} open{% endif %}" role="group" aria-label="System">
+        <div class="nav-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></svg><span>System</span></div>
+        <div class="nav-items">
+          <a class="nav-item{% if request.section == 'columns' %} current" aria-current="page{% endif %}" href="{% url 'm_columns' %}" title="Default columns"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM10 4v16M15 4v16"/></svg><span class="label">Default columns</span></a>
+          <a class="nav-item{% if request.section == 'log' %} current" aria-current="page{% endif %}" href="{% url 'm_log' %}" title="Activity log"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="label">Activity log</span></a>
+        </div>
+      </div>
       {% endif %}
       <div class="spacer"></div>
       <button type="button" class="nav-item" id="theme-toggle">

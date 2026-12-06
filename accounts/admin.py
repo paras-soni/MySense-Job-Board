@@ -2,6 +2,7 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.contrib.auth.forms import AdminPasswordChangeForm
+from django.contrib.auth.models import Group
 
 from .models import User
 
@@ -37,6 +38,9 @@ class UserCreateForm(forms.ModelForm):
         if commit:
             user.save()
         return user
+
+
+admin.site.unregister(Group)  # roles are used instead of groups
 
 
 @admin.register(User)

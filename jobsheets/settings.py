@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "portals",
     "sheets",
     "jobsearch",
+    "console",
 ]
 
 MIDDLEWARE = [

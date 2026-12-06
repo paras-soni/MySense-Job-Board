@@ -1,12 +1,13 @@
 from django import forms
 from django.contrib import admin
 
-from .models import FIELDS, DisplaySetting
+from .models import DisplaySetting
+from .queries import field_labels
 
 
 class DisplaySettingForm(forms.ModelForm):
     default_fields = forms.MultipleChoiceField(
-        choices=FIELDS,
+        choices=lambda: list(field_labels().items()),
         widget=forms.CheckboxSelectMultiple,
         required=True,
         label="Fields shown by default",
@@ -20,7 +21,7 @@ class DisplaySettingForm(forms.ModelForm):
     def clean_default_fields(self):
         chosen = set(self.cleaned_data["default_fields"])
         # Keep the canonical column order.
-        return [key for key, _ in FIELDS if key in chosen]
+        return [key for key in field_labels() if key in chosen]
 
 
 @admin.register(DisplaySetting)
@@ -30,7 +31,7 @@ class DisplaySettingAdmin(admin.ModelAdmin):
 
     @admin.display(description="Fields")
     def fields_summary(self, obj):
-        labels = dict(FIELDS)
+        labels = field_labels()
         return ", ".join(labels.get(k, k) for k in obj.default_fields)
 
     # Single settings row: can be edited, not added twice or deleted.

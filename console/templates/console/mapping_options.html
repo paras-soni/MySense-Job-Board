@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Portal Mapping · MySense{% endblock %}
+{% block content %}
+<div class="page-head medium">
+  <div><h1>Portal Mapping</h1><p>The mapping options every portal can use. “Add all mappings” follows this order.</p></div>
+</div>
+<form method="post" class="card medium row" novalidate>
+  {% csrf_token %}
+  <div class="grow">{% include "console/_field.html" with field=form.label %}</div>
+  <button class="btn" type="submit">Add option</button>
+</form>
+<div class="card medium rows">
+  {% for o in options %}
+    <div class="order-row">
+      <span class="num">{{ forloop.counter }}</span>
+      <b class="name grow">{{ o.label }}</b>
+      <span class="pill info">{% if o.is_builtin %}Built-in{% else %}Added by you{% endif %}</span>
+      <form method="post" action="{% url 'm_mapping_move' o.pk 'up' %}">{% csrf_token %}
+        <button class="btn small secondary" aria-label="Move {{ o.label }} up" {% if forloop.first %}disabled{% endif %}>↑</button></form>
+      <form method="post" action="{% url 'm_mapping_move' o.pk 'down' %}">{% csrf_token %}
+        <button class="btn small secondary" aria-label="Move {{ o.label }} down" {% if forloop.last %}disabled{% endif %}>↓</button></form>
+      {% if not o.is_builtin %}
+        <button type="button" class="btn small danger secondary"
+                data-confirm-url="{% url 'm_mapping_delete' o.pk %}"
+                data-confirm-message="Delete the option “{{ o.label }}”? It is removed from all portals and from Search."
+                data-confirm-danger="1" data-confirm-label="Delete">Delete</button>
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+<p class="muted medium">Built-in options can be reordered but not deleted. A new option also appears as a column in Search and exports; map it on each portal, then upload the sheet again.</p>
+{% include "sheets/_confirm_dialog.html" %}
+{% endblock %}

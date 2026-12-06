@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Default columns · MySense{% endblock %}
+{% block content %}
+<div class="page-head narrow">
+  <div><h1>Default columns</h1><p>Shown on Search until a user picks their own.</p></div>
+</div>
+<form method="post" class="card narrow stack">
+  {% csrf_token %}
+  {% for error in form.default_fields.errors %}<div class="alert error flat" role="alert">{{ error }}</div>{% endfor %}
+  <div class="checks">
+    {% for box in form.default_fields %}<label class="check">{{ box.tag }} {{ box.choice_label }}</label>{% endfor %}
+  </div>
+  <div class="actions end"><button class="btn" type="submit">Save</button></div>
+</form>
+{% endblock %}

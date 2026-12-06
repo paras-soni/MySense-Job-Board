@@ -28,6 +28,7 @@ venv\Scripts\python setup_lan.py NEW.IP.ADDRESS
 Restart the server and give users the new address. A DHCP reservation on the router stops the IP changing.
 
 ### After updating the code
+Back up first (`venv\Scripts\python backup.py`): updates can change the database.
 Run `setup_lan.py` again (no IP needed), then restart the server. This also collects the style, script and font files from `static\` (Inter font, licence in `static/fonts/LICENSE.txt`).
 
 ### Start automatically at log on
@@ -55,12 +56,17 @@ To restore: stop the server, delete `db.sqlite3-wal` and `db.sqlite3-shm` if pre
 
 Traffic is plain `http://`, so use it only on a trusted network.
 
-## Admin setup (in /admin/)
-1. **Portals:** add each portal and list its mappings inline (sheet column heading → standard field). A portal can only be active if a column is mapped to Job ID; otherwise it saves as inactive. Only active portals appear on the Sheets screen.
-2. **Users:** add users (name, email, role, password). Deactivate instead of deleting. Only admins reset passwords (open the user, use the password form link).
-3. **Statuses:** Open, Filled, On Hold, Closed, Pending are pre-loaded; they feed the Status filter on the Search page (values found in uploaded sheets but not in this list are added to the filter automatically).
-4. **Default result fields:** choose which columns the Search page shows by default (all nine to start).
-5. **Activity log:** read-only list of who uploaded, replaced or deleted what, and when. Kept permanently.
+## Admin setup (Manage pages)
+Admins see three categories in the sidebar: **General** (Overview, Users), **Portals** (Portals, Portal Mapping, Statuses) and **System** (Default columns, Activity log). The old Django admin is still at `/admin/` as a backup.
+
+- **Portal Mapping:** the mapping options portals can use. Add your own (it becomes a Search and export column) and reorder them.
+- **Add all mappings** on a portal fills every option in that order; reorder, edit headings or remove rows before saving.
+
+1. **Portals:** add a portal, use **Add all mappings** (or keep only the rows you need) and match each heading to the portal's sheet. A portal can only be active if a column is mapped to Job ID; otherwise it saves as inactive. Portals are deactivated, not deleted. Mapping changes apply to the next upload.
+2. **Users:** add, edit and reset passwords. Deactivate instead of deleting. You cannot deactivate or demote your own account.
+3. **Statuses:** Open, Filled, On Hold, Closed, Pending are pre-loaded; they feed the Status filter on Search (values found in uploaded sheets are added automatically).
+4. **Default columns:** which columns Search shows by default.
+5. **Activity log:** read-only, filter by user, action, portal and date. Kept permanently.
 
 ## Daily flow
 1. Admin opens **Sheets** and deletes the old sheets (per portal, or **Delete all sheets**, which also requires typing `DELETE`).

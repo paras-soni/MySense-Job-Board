@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Activity log · MySense{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Activity log</h1><p>Who uploaded, replaced or deleted what. Kept permanently.</p></div></div>
+<form method="get" class="card">
+  <div class="filters">
+    <label class="field">User<select name="user"><option value="">All</option>
+      {% for u in users %}<option value="{{ u.pk }}" {% if f.user == u.pk|stringformat:"s" %}selected{% endif %}>{{ u.name }}</option>{% endfor %}</select></label>
+    <label class="field">Action<select name="action"><option value="">All</option>
+      {% for value, label in actions %}<option value="{{ value }}" {% if f.action == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label class="field">Portal<select name="portal"><option value="">All</option>
+      {% for name in portal_names %}<option value="{{ name }}" {% if f.portal == name %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+    <label class="field">From<input type="date" name="start" value="{{ f.start }}"></label>
+    <label class="field">To<input type="date" name="end" value="{{ f.end }}"></label>
+  </div>
+  <div class="actions end"><a class="btn secondary" href="{% url 'm_log' %}">Clear</a><button class="btn" type="submit">Filter</button></div>
+</form>
+<div class="card flush">
+  {% include "console/_entries.html" %}
+  {% if page.paginator.num_pages > 1 %}
+  <div class="pager">
+    <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    <div class="actions">
+      {% if page.has_previous %}<a class="btn small secondary" href="?{{ query }}&page={{ page.previous_page_number }}">← Newer</a>{% endif %}
+      {% if page.has_next %}<a class="btn small secondary" href="?{{ query }}&page={{ page.next_page_number }}">Older →</a>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

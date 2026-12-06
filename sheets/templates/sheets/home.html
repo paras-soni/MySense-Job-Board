@@ -66,7 +66,7 @@
   </div>
   {% else %}
     <p class="muted" style="margin:0;padding:20px">No active portals yet.
-      {% if user.is_admin %}Add one in the <a href="{% url 'admin:portals_portal_add' %}">admin area</a>.{% else %}Ask an admin to set one up.{% endif %}</p>
+      {% if user.is_admin %}Add one on the <a href="{% url 'm_portal_add' %}">Portals page</a>.{% else %}Ask an admin to set one up.{% endif %}</p>
   {% endif %}
 </div>
 {% include "sheets/_confirm_dialog.html" %}

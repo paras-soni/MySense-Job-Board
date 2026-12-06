@@ -7,6 +7,7 @@ admin.site.index_title = "Manage users, portals, statuses, display fields and th
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("manage/", include("console.urls")),
     path("", include("accounts.urls")),
     path("", include("sheets.urls")),
     path("", include("jobsearch.urls")),

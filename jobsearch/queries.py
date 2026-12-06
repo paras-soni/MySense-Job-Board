@@ -5,15 +5,17 @@ from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode
 
 from django.db.models import F, Q
+from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Length
 
-from portals.models import Portal, Status
+from portals.models import MappingOption, Portal, Status
 from sheets.models import Job
 from sheets.parser import format_rate
 from .models import FIELD_KEYS, FIELD_LABELS, DisplaySetting
 
 TEXT_FILTERS = ["job_title", "specialty", "degree", "city", "state"]
 SESSION_KEY = "search_fields"
+KNOWN_KEY = "search_fields_known"
 BLANK = "-"
 
 
@@ -33,17 +35,27 @@ class Params:
     sort: str = "portal"
     dir: str = "asc"
     errors: list = field(default_factory=list)
+    labels: dict = field(default_factory=dict)
 
 
-def default_fields():
+def field_labels():
+    """{key: label} of every result column: the standard ones, then admin-added options."""
+    labels = dict(FIELD_LABELS)
+    for key, label in MappingOption.objects.filter(is_builtin=False).values_list("key", "label"):
+        labels[key] = label
+    return labels
+
+
+def default_fields(labels=None):
+    labels = labels or field_labels()
     row = DisplaySetting.objects.first()
     keys = set(row.default_fields) if row else set()
-    return [k for k in FIELD_KEYS if k in keys] or list(FIELD_KEYS)
+    return [k for k in labels if k in keys] or list(labels)
 
 
-def _clean_fields(values):
+def _clean_fields(values, labels):
     chosen = set(values)
-    return [k for k in FIELD_KEYS if k in chosen]
+    return [k for k in labels if k in chosen]
 
 
 def _parse_rate(raw, label, errors):
@@ -74,17 +86,25 @@ def parse_params(request):
     p.statuses = [s.strip() for s in g.getlist("status") if s.strip()]
     p.portals = [int(x) for x in g.getlist("portal") if x.isdigit()]
 
-    chosen = _clean_fields(g.getlist("fields"))
+    p.labels = labels = field_labels()
+    chosen = _clean_fields(g.getlist("fields"), labels)
     if chosen:
         request.session[SESSION_KEY] = chosen
+        request.session[KNOWN_KEY] = list(labels)
         p.fields = chosen
     else:
-        remembered = _clean_fields(request.session.get(SESSION_KEY, []))
-        p.fields = remembered or default_fields()
+        remembered = _clean_fields(request.session.get(SESSION_KEY, []), labels)
+        if remembered:
+            # Columns added since the user last chose still show up if they are defaults.
+            known = request.session.get(KNOWN_KEY) or FIELD_KEYS
+            new = [k for k in default_fields(labels) if k not in known]
+            p.fields = _clean_fields(remembered + new, labels)
+        else:
+            p.fields = default_fields(labels)
 
     p.extra = g.get("extra") == "1"
     sort = g.get("sort", "portal")
-    p.sort = sort if sort in FIELD_LABELS else "portal"
+    p.sort = sort if sort in labels else "portal"
     p.dir = "desc" if g.get("dir") == "desc" else "asc"
     return p
 
@@ -125,8 +145,10 @@ def apply_order(qs, p):
         primary = [direction(Length("job_id")), direction(F("job_id"))]
     elif p.sort == "bill_rate":
         primary = [direction(F("bill_rate"), nulls_last=True)]
-    else:
+    elif p.sort in FIELD_LABELS:
         primary = [direction(F(p.sort))]
+    else:
+        primary = [direction(KeyTextTransform(p.sort, "custom"), nulls_last=True)]
     tiebreak = [F("portal__name").asc(), Length("job_id").asc(), F("job_id").asc(), "pk"]
     return qs.order_by(*primary, *tiebreak)
 
@@ -147,8 +169,10 @@ def display_cells(job, fields, extras):
             cells.append(job.portal.name)
         elif f == "bill_rate":
             cells.append(format_rate(job.bill_rate))
-        else:
+        elif f in FIELD_LABELS:
             cells.append(getattr(job, f))
+        else:
+            cells.append((job.custom or {}).get(f, BLANK))
     extra = job.extra or {}
     cells.extend(extra.get(name, BLANK) for name in extras)
     return cells

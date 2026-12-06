@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from jobsheets.ui import status_pill
-from portals.models import Portal
+from portals.models import MappingOption, Portal, StandardField
 from . import services
 from .models import PendingUpload, Sheet
 from .parser import ParseError, format_rate
@@ -91,7 +91,18 @@ def preview(request, pk):
         ]
         for r in rows
     ]
-    stats = payload["stats"]
+    labels = MappingOption.labels()
+    custom = [
+        (key, labels[key])
+        for key in pending.portal.mappings.values_list("standard_field", flat=True)
+        if key in labels and key not in StandardField.values
+    ]
+    for row, source in zip(table, rows):
+        row.extend(
+            {"value": source.get("custom", {}).get(key, "-"), "pill": None} for key, _ in custom
+        )
+    stats = {**payload["stats"]}
+    stats["missing_columns"] = [labels.get(k, k) for k in stats["missing_columns"]]
     new_count = stats["job_count"]
     if sheet:
         message = (
@@ -102,7 +113,7 @@ def preview(request, pk):
         message = f"Upload {new_count} jobs to {pending.portal.name}?"
     return render(request, "sheets/preview.html", {
         "pending": pending, "portal": pending.portal, "sheet": sheet, "stats": stats,
-        "columns": [label for _, label in PREVIEW_COLUMNS], "table": table,
+        "columns": [label for _, label in PREVIEW_COLUMNS + custom], "table": table,
         "shown": len(table), "confirm_message": message,
         "busy": request.GET.get("busy") == "1", "busy_message": services.BUSY_MESSAGE,
     })

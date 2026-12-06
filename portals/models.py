@@ -18,6 +18,27 @@ def normalize_header(value):
     return " ".join(str(value or "").split()).lower()
 
 
+class MappingOption(models.Model):
+    """A field a sheet column can be mapped to. Built-ins are seeded; admins add more."""
+
+    key = models.CharField(max_length=20, unique=True)
+    label = models.CharField(max_length=50)
+    position = models.PositiveIntegerField(default=0)
+    is_builtin = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["position", "pk"]
+        constraints = [models.UniqueConstraint(Lower("label"), name="uniq_mapping_option_label_ci")]
+
+    def __str__(self):
+        return self.label
+
+    @classmethod
+    def labels(cls):
+        """{key: label} in the admin's order."""
+        return dict(cls.objects.values_list("key", "label"))
+
+
 class Portal(models.Model):
     name = models.CharField(max_length=100, unique=True)
     is_active = models.BooleanField(default=False)
@@ -37,10 +58,11 @@ class PortalMapping(models.Model):
     source_header = models.CharField(
         max_length=200, help_text="Exact column heading used in this portal's sheet."
     )
-    standard_field = models.CharField(max_length=20, choices=StandardField.choices)
+    standard_field = models.CharField(max_length=20)  # a MappingOption.key
+    position = models.PositiveIntegerField(default=0)
 
     class Meta:
-        ordering = ["portal", "standard_field"]
+        ordering = ["portal", "position", "pk"]
         constraints = [
             models.UniqueConstraint(
                 fields=["portal", "standard_field"], name="uniq_portal_standard_field"
@@ -55,7 +77,8 @@ class PortalMapping(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.portal}: {self.source_header} → {self.get_standard_field_display()}"
+        label = MappingOption.labels().get(self.standard_field, self.standard_field)
+        return f"{self.portal}: {self.source_header} → {label}"
 
 
 class Status(models.Model):

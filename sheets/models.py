@@ -35,6 +35,7 @@ class Job(models.Model):
     bill_rate = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     status = models.CharField(max_length=100, default="-")
     extra = models.JSONField(default=dict, blank=True)
+    custom = models.JSONField(default=dict, blank=True)  # {MappingOption.key: value}
 
     class Meta:
         constraints = [

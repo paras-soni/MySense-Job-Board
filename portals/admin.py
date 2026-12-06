@@ -1,11 +1,22 @@
 from django import forms
 from django.contrib import admin
 
-from .models import Portal, PortalMapping, Status
+from .models import MappingOption, Portal, PortalMapping, Status
+
+
+class PortalMappingForm(forms.ModelForm):
+    standard_field = forms.ChoiceField(
+        choices=lambda: [("", "---------")] + list(MappingOption.labels().items())
+    )
+
+    class Meta:
+        model = PortalMapping
+        fields = ("source_header", "standard_field")
 
 
 class PortalMappingInline(admin.TabularInline):
     model = PortalMapping
+    form = PortalMappingForm
     extra = 0
     min_num = 0
 

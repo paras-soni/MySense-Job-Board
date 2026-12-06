@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Statuses · MySense{% endblock %}
+{% block content %}
+<div class="page-head medium">
+  <div><h1>Statuses</h1><p>These feed the Status filter on Search. Values in uploaded sheets are kept as they are.</p></div>
+</div>
+<form method="post" class="card medium row" novalidate>
+  {% csrf_token %}
+  <div class="grow">{% include "console/_field.html" with field=form.value %}</div>
+  <button class="btn" type="submit">Add status</button>
+</form>
+<div class="card medium rows">
+  {% for s in statuses %}
+    <div class="order-row">
+      <span class="num">{{ forloop.counter }}</span>
+      <form method="post" class="grow actions nowrap">{% csrf_token %}
+        <input type="hidden" name="pk" value="{{ s.pk }}">
+        <input type="text" name="value" value="{{ s.value }}" maxlength="50" required aria-label="Status name">
+        <button class="btn small secondary">Rename</button>
+      </form>
+      <form method="post" action="{% url 'm_status_move' s.pk 'up' %}">{% csrf_token %}
+        <button class="btn small secondary" aria-label="Move {{ s.value }} up" {% if forloop.first %}disabled{% endif %}>↑</button></form>
+      <form method="post" action="{% url 'm_status_move' s.pk 'down' %}">{% csrf_token %}
+        <button class="btn small secondary" aria-label="Move {{ s.value }} down" {% if forloop.last %}disabled{% endif %}>↓</button></form>
+      <button type="button" class="btn small danger secondary"
+              data-confirm-url="{% url 'm_status_delete' s.pk %}"
+              data-confirm-message="Delete the status “{{ s.value }}” from the list?"
+              data-confirm-danger="1" data-confirm-label="Delete">Delete</button>
+    </div>
+  {% empty %}<span class="muted">No statuses yet.</span>
+  {% endfor %}
+</div>
+{% include "sheets/_confirm_dialog.html" %}
+{% endblock %}
