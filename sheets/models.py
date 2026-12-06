@@ -12,7 +12,7 @@ class Sheet(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
     )
     uploaded_at = models.DateTimeField(auto_now_add=True)
-    # Uploader's role at upload time; drives the lock (users can't replace admin sheets).
+    # Uploader's role at upload time (kept for reference; it no longer locks the sheet).
     uploaded_by_admin = models.BooleanField(default=False)
     original_filename = models.CharField(max_length=255)
     job_count = models.PositiveIntegerField(default=0)

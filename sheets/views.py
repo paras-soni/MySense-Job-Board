@@ -4,13 +4,14 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from portals.models import Portal
 from . import services
 from .models import PendingUpload, Sheet
 from .parser import ParseError, format_rate
-from .services import ActionError
+from .services import ActionError, BusyError
 
 PREVIEW_ROWS = 20
 PREVIEW_COLUMNS = [
@@ -36,11 +37,7 @@ def sheets_home(request):
     sheets = {s.portal_id: s for s in Sheet.objects.select_related("uploaded_by")}
     rows = []
     for portal in Portal.objects.filter(is_active=True):
-        sheet = sheets.get(portal.pk)
-        rows.append({
-            "portal": portal,
-            "sheet": sheet,
-        })
+        rows.append({"portal": portal, "sheet": sheets.get(portal.pk)})
     return render(request, "sheets/home.html", {"rows": rows, "has_sheets": bool(sheets)})
 
 
@@ -48,8 +45,8 @@ def sheets_home(request):
 def upload(request, portal_id):
     portal = get_object_or_404(Portal, pk=portal_id, is_active=True)
     sheet = services.current_sheet(portal)
-
     error = None
+    busy = False
     if request.method == "POST":
         f = request.FILES.get("file")
         if not f:
@@ -58,9 +55,14 @@ def upload(request, portal_id):
             try:
                 pending = services.create_preview(request.user, portal, f)
                 return redirect("upload_preview", pk=pending.pk)
+            except BusyError:
+                busy = True
             except (ParseError, ActionError) as e:
                 error = str(e)
-    return render(request, "sheets/upload.html", {"portal": portal, "sheet": sheet, "error": error})
+    return render(request, "sheets/upload.html", {
+        "portal": portal, "sheet": sheet, "error": error,
+        "busy": busy, "busy_message": services.BUSY_MESSAGE,
+    })
 
 
 @login_required
@@ -86,6 +88,7 @@ def preview(request, pk):
         "pending": pending, "portal": pending.portal, "sheet": sheet, "stats": stats,
         "columns": [label for _, label in PREVIEW_COLUMNS], "table": table,
         "shown": len(table), "confirm_message": message,
+        "busy": request.GET.get("busy") == "1", "busy_message": services.BUSY_MESSAGE,
     })
 
 
@@ -95,6 +98,9 @@ def confirm(request, pk):
     pending = get_object_or_404(PendingUpload, pk=pk, user=request.user)
     try:
         sheet, old_count = services.apply_upload(request.user, pending)
+    except BusyError:
+        # The preview is kept, so "Retry" can confirm it again.
+        return redirect(reverse("upload_preview", args=[pending.pk]) + "?busy=1")
     except ActionError as e:
         messages.error(request, str(e))
         return redirect("home")

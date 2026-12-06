@@ -28,8 +28,7 @@
       <tr>
         <td><b>{{ row.portal.name }}</b></td>
         {% if row.sheet %}
-          <td><span class="badge ok">Uploaded</span>
-              {% if row.sheet.uploaded_by_admin %}<span class="badge" title="Uploaded by an admin">Admin sheet</span>{% endif %}</td>
+          <td><span class="badge ok">Uploaded</span></td>
           <td>{{ row.sheet.uploaded_by.name }}</td>
           <td>{{ row.sheet.uploaded_at|date:"d M Y, H:i" }}</td>
           <td>{{ row.sheet.job_count }}</td>

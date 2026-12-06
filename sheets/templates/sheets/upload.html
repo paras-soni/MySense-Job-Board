@@ -20,4 +20,15 @@
     <button type="submit" class="btn">Upload &amp; preview</button>
   </form>
 </div>
+{% if busy %}
+<dialog id="busy-dialog">
+  <h2 style="font-size:18px">Upload not completed</h2>
+  <p>{{ busy_message }}</p>
+  <menu>
+    <button type="button" class="btn secondary" onclick="this.closest('dialog').close()">Close</button>
+    <button type="button" class="btn" onclick="this.closest('dialog').close(); document.querySelector('input[type=file]').click()">Retry (choose file)</button>
+  </menu>
+</dialog>
+<script>document.getElementById("busy-dialog").showModal();</script>
+{% endif %}
 {% endblock %}

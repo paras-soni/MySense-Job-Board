@@ -3,6 +3,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import OperationalError
 from django.test import TestCase
 from django.urls import reverse
 from openpyxl import Workbook
@@ -233,6 +234,7 @@ class UploadFlowTests(FlowBase):
         home = self.client.get(reverse("home"))
         self.assertNotContains(home, "Locked")
         self.assertContains(home, "Edit")
+        self.assertNotContains(home, "Admin sheet")
         self.assertEqual(self.client.get(reverse("upload", args=[self.portal.pk])).status_code, 200)
         r = self.upload(self.u1, self.portal, self.rows(2, prefix="N"))
         self.assertContains(r, "Replaced Portal A: 2 jobs.")
@@ -244,15 +246,43 @@ class UploadFlowTests(FlowBase):
         self.assertEqual((log.action, log.user), ("replace", self.u1))
         self.assertIn("4 → 2", log.details)
 
-    def test_stale_preview_is_rejected_when_the_sheet_changed_meanwhile(self):
+    def test_stale_preview_does_not_overwrite_a_newer_sheet(self):
         pending = self.upload(self.u1, self.portal, self.rows(2), confirm=False)
-        # Someone else uploads in between; the user's preview is now stale and must not apply.
         self.upload(self.admin, self.portal, self.rows(4))
         self.login(self.u1)
         r = self.client.post(reverse("upload_confirm", args=[pending.pk]), follow=True)
         self.assertContains(r, "changed after you made the preview")
-        self.assertEqual(Sheet.objects.get().uploaded_by, self.admin)
         self.assertEqual(Job.objects.count(), 4)
+
+    def test_simultaneous_upload_is_refused_and_can_be_retried(self):
+        pending = self.upload(self.u1, self.portal, self.rows(2), confirm=False)
+        url = reverse("upload_confirm", args=[pending.pk])
+        with services._upload_lock:  # someone else's upload is running
+            r = self.client.post(url, follow=True)
+        self.assertContains(r, "Upload not completed")
+        self.assertContains(r, "Retry upload")
+        self.assertEqual(Sheet.objects.count(), 0)
+        self.assertTrue(PendingUpload.objects.filter(pk=pending.pk).exists())
+        r = self.client.post(url, follow=True)
+        self.assertContains(r, "Uploaded Portal A: 2 jobs.")
+
+    def test_locked_database_is_reported_as_busy_and_lock_is_released(self):
+        pending = self.upload(self.u1, self.portal, self.rows(2), confirm=False)
+        with mock.patch("sheets.services.Job.objects.bulk_create",
+                        side_effect=OperationalError("database is locked")):
+            with self.assertRaises(services.BusyError):
+                services.apply_upload(self.u1, pending)
+        self.assertEqual(Sheet.objects.count(), 0)
+        self.assertFalse(services._upload_lock.locked())
+
+    def test_locked_database_at_preview_shows_popup(self):
+        self.login(self.u1)
+        with mock.patch("sheets.services.purge_old_pending",
+                        side_effect=OperationalError("database is locked")):
+            r = self.client.post(reverse("upload", args=[self.portal.pk]),
+                                 {"file": make_xlsx(self.rows(1))})
+        self.assertContains(r, "Upload not completed")
+        self.assertFalse(PendingUpload.objects.exists())
 
     def test_admin_can_replace_a_user_sheet_and_an_admin_sheet(self):
         self.upload(self.u1, self.portal, self.rows(2))

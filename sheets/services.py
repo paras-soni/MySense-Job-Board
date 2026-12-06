@@ -1,9 +1,11 @@
 """Upload / replace / delete rules. Every view goes through these, so the rules are
 enforced on the server and not only by hiding buttons."""
+import threading
+from contextlib import contextmanager
 from datetime import timedelta
 from decimal import Decimal
 
-from django.db import transaction
+from django.db import OperationalError, transaction
 from django.utils import timezone
 
 from portals.models import Portal
@@ -16,6 +18,30 @@ BATCH = 1000
 
 class ActionError(Exception):
     """A rule was broken; the message is safe to show to the user."""
+
+
+class BusyError(ActionError):
+    """Another write is in progress. Nothing was saved; the user can retry."""
+
+
+BUSY_MESSAGE = (
+    "Another upload is in progress right now, so your sheet was not uploaded. "
+    "Please wait a few seconds and retry."
+)
+
+# One upload at a time. Valid because serve.py runs a single process with many threads.
+_upload_lock = threading.Lock()
+
+
+@contextmanager
+def _busy_if_locked(message=BUSY_MESSAGE):
+    """Turn SQLite's "database is locked" into a friendly BusyError."""
+    try:
+        yield
+    except OperationalError as e:
+        if "locked" not in str(e).lower():
+            raise
+        raise BusyError(message) from e
 
 
 def current_sheet(portal):
@@ -38,18 +64,30 @@ def create_preview(user, portal, uploaded_file):
     mappings = list(portal.mappings.values_list("source_header", "standard_field"))
     result = parse_workbook(uploaded_file, mappings)
 
-    purge_old_pending()
-    PendingUpload.objects.filter(user=user, portal=portal).delete()
-    return PendingUpload.objects.create(
-        user=user,
-        portal=portal,
-        filename=name[:255],
-        payload={"rows": result.rows, "stats": result.stats()},
-        base_sheet_id=sheet.pk if sheet else None,
-    )
+    with _busy_if_locked(), transaction.atomic():
+        purge_old_pending()
+        PendingUpload.objects.filter(user=user, portal=portal).delete()
+        return PendingUpload.objects.create(
+            user=user,
+            portal=portal,
+            filename=name[:255],
+            payload={"rows": result.rows, "stats": result.stats()},
+            base_sheet_id=sheet.pk if sheet else None,
+        )
 
 
 def apply_upload(user, pending):
+    """Confirm a preview, one upload at a time. Raises BusyError if another is running."""
+    if not _upload_lock.acquire(blocking=False):
+        raise BusyError(BUSY_MESSAGE)
+    try:
+        with _busy_if_locked():
+            return _apply_upload(user, pending)
+    finally:
+        _upload_lock.release()
+
+
+def _apply_upload(user, pending):
     """Confirm a preview. All-or-nothing: on any failure the old sheet stays intact."""
     with transaction.atomic():
         portal = Portal.objects.select_for_update().get(pk=pending.portal_id)
@@ -61,7 +99,6 @@ def apply_upload(user, pending):
                 "This portal's sheet changed after you made the preview. "
                 "Please upload the file again."
             )
-
         rows = pending.payload["rows"]
         stats = pending.payload["stats"]
         old_count = sheet.job_count if sheet else None
@@ -108,6 +145,9 @@ def apply_upload(user, pending):
     return new_sheet, old_count
 
 
+DELETE_BUSY_MESSAGE = "An upload is in progress, so nothing was deleted. Please try again."
+
+
 def _require_admin(user):
     if not user.is_admin:
         raise ActionError("Only admins can delete sheets.")
@@ -115,7 +155,7 @@ def _require_admin(user):
 
 def delete_sheet(user, portal):
     _require_admin(user)
-    with transaction.atomic():
+    with _busy_if_locked(DELETE_BUSY_MESSAGE), transaction.atomic():
         portal = Portal.objects.select_for_update().get(pk=portal.pk)
         sheet = current_sheet(portal)
         if sheet is None:
@@ -131,7 +171,7 @@ def delete_sheet(user, portal):
 
 def delete_all_sheets(user):
     _require_admin(user)
-    with transaction.atomic():
+    with _busy_if_locked(DELETE_BUSY_MESSAGE), transaction.atomic():
         sheets = list(Sheet.objects.all())
         if not sheets:
             raise ActionError("There are no sheets to delete.")

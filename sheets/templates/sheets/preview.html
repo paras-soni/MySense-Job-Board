@@ -48,4 +48,17 @@
   </div>
 </div>
 {% include "sheets/_confirm_dialog.html" %}
+{% if busy %}
+<dialog id="busy-dialog">
+  <h2 style="font-size:18px">Upload not completed</h2>
+  <p>{{ busy_message }}</p>
+  <form method="post" action="{% url 'upload_confirm' pending.pk %}">{% csrf_token %}
+    <menu>
+      <button type="button" class="btn secondary" onclick="this.closest('dialog').close()">Close</button>
+      <button type="submit" class="btn" onclick="setTimeout(() => this.disabled = true)">Retry upload</button>
+    </menu>
+  </form>
+</dialog>
+<script>document.getElementById("busy-dialog").showModal();</script>
+{% endif %}
 {% endblock %}

@@ -1,30 +1,59 @@
 # Job Sheets: Phases 1-3 (foundation, upload engine, search & export)
 
 Django + PostgreSQL. Phase 1: login, roles, users, portals, header mappings, statuses.
-Phase 2: Sheets screen, upload / edit (replace) / delete, admin lock, activity log.
+Phase 2: Sheets screen, upload / edit (replace) / delete, activity log.
 Phase 3: Search page with filters, field chooser, sorting, extra-columns toggle, CSV/Excel export.
 
-## Run locally
-```bash
-python -m venv venv && source venv/bin/activate     # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-python manage.py migrate
-python manage.py createsuperuser                      # first admin: email, name, password
-python manage.py runserver
+## Run on your local network (Windows, SQLite)
+
+One PC is the server. Data stays in `db.sqlite3` on it. Other PCs only need a browser.
+
+First time, in PowerShell:
+```powershell
+cd D:\jobsheets_app
+venv\Scripts\python -m pip install -r requirements.txt
+venv\Scripts\python setup_lan.py 192.168.29.88
 ```
-Open http://127.0.0.1:8000/ and log in. Admin area: http://127.0.0.1:8000/admin/
+Then right-click `allow_firewall.bat` > **Run as administrator** (once).
 
-Without `DATABASE_URL`, SQLite is used locally. In production set:
+Start: double-click `start_server.bat` and keep the window open.
+Everyone opens `http://192.168.29.88:8000/` (admin: `/admin/`).
 
-| Variable | Value |
+**Do not use `runserver` for others.** It is for development only.
+
+### If the IP changes
+```powershell
+venv\Scripts\python setup_lan.py NEW.IP.ADDRESS
+```
+Restart the server and give users the new address. A DHCP reservation on the router stops the IP changing.
+
+### After updating the code
+Run `setup_lan.py` again (no IP needed), then restart the server.
+
+### Start automatically at log on
+```powershell
+schtasks /Create /TN "JobSheets Server" /TR "D:\jobsheets_app\start_server.bat" /SC ONLOGON
+```
+Also set Windows to never sleep (Settings > System > Power).
+
+### Backups
+`venv\Scripts\python backup.py` writes a copy to `backups\` and keeps the last 14.
+It is safe while the server runs. To run it daily at 18:00 (the PC must be on):
+```powershell
+schtasks /Create /TN "JobSheets Backup" /TR "D:\jobsheets_app\venv\Scripts\python.exe D:\jobsheets_app\backup.py" /SC DAILY /ST 18:00
+```
+To keep copies on another drive, add `BACKUP_DIR=E:\jobsheets_backups` to `.env`.
+To restore: stop the server, delete `db.sqlite3-wal` and `db.sqlite3-shm` if present, copy a backup over `db.sqlite3`, start again.
+
+### Troubleshooting
+| Problem | Check |
 |---|---|
-| `DATABASE_URL` | `postgres://user:pass@host:5432/dbname` |
-| `SECRET_KEY` | long random string |
-| `DEBUG` | `0` |
-| `ALLOWED_HOSTS` | your domain, comma-separated |
-| `CSRF_TRUSTED_ORIGINS` | `https://your-domain` |
+| Other PCs cannot open the page | Server window is running; firewall script was run; same network; `ping 192.168.29.88`; no "Block" rule for Python in Windows Firewall inbound rules |
+| "Bad Request (400)" | The address typed is not in `ALLOWED_HOSTS` in `.env` |
+| "Server Error (500)" | See `logs\errors.log` |
+| Page has no styling | Run `setup_lan.py` again |
 
-Deploy (Render/Railway): build `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`, start `gunicorn jobsheets.wsgi`.
+Traffic is plain `http://`, so use it only on a trusted network.
 
 ## Admin setup (in /admin/)
 1. **Portals:** add each portal and list its mappings inline (sheet column heading → standard field). A portal can only be active if a column is mapped to Job ID; otherwise it saves as inactive. Only active portals appear on the Sheets screen.
@@ -36,7 +65,7 @@ Deploy (Render/Railway): build `pip install -r requirements.txt && python manage
 ## Daily flow
 1. Admin opens **Sheets** and deletes the old sheets (per portal, or **Delete all sheets**, which also requires typing `DELETE`).
 2. Users click **Upload** on an empty portal, pick an `.xlsx`, review the preview, and confirm in the pop-up.
-3. A portal with a sheet shows **Edit** (replace). Any user (or admin) can replace any sheet, including one uploaded by an admin. Replacing permanently deletes the old sheet and its jobs.
+3. A portal with a sheet shows **Edit** (replace). Any user can replace any sheet. Replacing permanently deletes the old sheet and its jobs. Only one upload is saved at a time; a second one made at the same moment gets a pop-up with **Retry**.
 
 ## Search & export (everyone)
 - **Search** in the top menu searches the current sheets of all *active* portals together (deactivating a portal hides its jobs from search).
