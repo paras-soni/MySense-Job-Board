@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from jobsheets.ui import status_pill
 from portals.models import Portal
 from . import services
 from .models import PendingUpload, Sheet
@@ -38,7 +39,16 @@ def sheets_home(request):
     rows = []
     for portal in Portal.objects.filter(is_active=True):
         rows.append({"portal": portal, "sheet": sheets.get(portal.pk)})
-    return render(request, "sheets/home.html", {"rows": rows, "has_sheets": bool(sheets)})
+    uploaded = [r["sheet"] for r in rows if r["sheet"]]
+    summary = {
+        "portals": len(rows),
+        "uploaded": len(uploaded),
+        "empty": len(rows) - len(uploaded),
+        "jobs": sum(s.job_count for s in uploaded),
+    }
+    return render(request, "sheets/home.html", {
+        "rows": rows, "has_sheets": bool(sheets), "summary": summary,
+    })
 
 
 @login_required
@@ -72,7 +82,13 @@ def preview(request, pk):
     payload = pending.payload
     rows = payload["rows"][:PREVIEW_ROWS]
     table = [
-        [format_rate(r[key]) if key == "bill_rate" else r[key] for key, _ in PREVIEW_COLUMNS]
+        [
+            {
+                "value": format_rate(r[key]) if key == "bill_rate" else r[key],
+                "pill": status_pill(r[key]) if key == "status" else None,
+            }
+            for key, _ in PREVIEW_COLUMNS
+        ]
         for r in rows
     ]
     stats = payload["stats"]

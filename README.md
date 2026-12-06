@@ -1,4 +1,4 @@
-# Job Sheets: Phases 1-3 (foundation, upload engine, search & export)
+# MySense: job sheet upload, search and export
 
 Django + PostgreSQL. Phase 1: login, roles, users, portals, header mappings, statuses.
 Phase 2: Sheets screen, upload / edit (replace) / delete, activity log.
@@ -28,7 +28,7 @@ venv\Scripts\python setup_lan.py NEW.IP.ADDRESS
 Restart the server and give users the new address. A DHCP reservation on the router stops the IP changing.
 
 ### After updating the code
-Run `setup_lan.py` again (no IP needed), then restart the server.
+Run `setup_lan.py` again (no IP needed), then restart the server. This also collects the style, script and font files from `static\` (Inter font, licence in `static/fonts/LICENSE.txt`).
 
 ### Start automatically at log on
 ```powershell

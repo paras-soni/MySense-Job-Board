@@ -67,6 +67,18 @@ class AccessTests(SearchBase):
 
 
 class FilterTests(SearchBase):
+    def test_filter_chips_remove_only_their_own_filter(self):
+        self.job(self.pa, "1", city="Indore", status="Open")
+        r = self.get(city="Indore", status=["Open", "Closed"], portal=str(self.pa.pk))
+        chips = {c["label"]: c["url"] for c in r.context["chips"]}
+        self.assertEqual(set(chips), {"City: Indore", "Status: Open", "Status: Closed",
+                                      f"Portal: {self.pa.name}"})
+        self.assertNotIn("city=", chips["City: Indore"])
+        self.assertIn("status=Open", chips["City: Indore"])
+        self.assertNotIn("status=Open", chips["Status: Open"])
+        self.assertIn("status=Closed", chips["Status: Open"])
+        self.assertIn("city=Indore", chips["Status: Open"])
+
     def test_all_active_portals_shown_and_inactive_hidden(self):
         self.job(self.pa, "1")
         self.job(self.pb, "2")

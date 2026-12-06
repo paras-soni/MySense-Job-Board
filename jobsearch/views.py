@@ -1,5 +1,6 @@
 import csv
 import io
+from dataclasses import replace
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
@@ -9,6 +10,7 @@ from django.utils import timezone
 from openpyxl import Workbook
 from openpyxl.cell import WriteOnlyCell
 
+from jobsheets.ui import status_pill
 from . import queries as q
 from .models import FIELD_LABELS
 
@@ -19,6 +21,33 @@ def _filtered(request):
     p = q.parse_params(request)
     qs = q.apply_order(q.apply_filters(p), p).select_related("portal")
     return p, qs
+
+
+TEXT_LABELS = {"job_title": "Job title", "specialty": "Specialty", "degree": "Degree",
+               "city": "City", "state": "State"}
+
+
+def _chips(p, portals):
+    """One removable chip per active filter; its link is the same search without that filter."""
+    found = []
+    if p.job_id_raw:
+        found.append((f"Job ID: {p.job_id_raw}", replace(p, job_id_raw="")))
+    for key, value in p.text.items():
+        if value:
+            found.append((f"{TEXT_LABELS[key]}: {value}", replace(p, text={**p.text, key: ""})))
+    if p.rate_min_raw:
+        found.append((f"Min rate: {p.rate_min_raw}", replace(p, rate_min_raw="")))
+    if p.rate_max_raw:
+        found.append((f"Max rate: {p.rate_max_raw}", replace(p, rate_max_raw="")))
+    for status in p.statuses:
+        rest = [s for s in p.statuses if s != status]
+        found.append((f"Status: {status}", replace(p, statuses=rest)))
+    names = {o["id"]: o["name"] for o in portals}
+    for pk in p.portals:
+        if pk in names:
+            rest = [x for x in p.portals if x != pk]
+            found.append((f"Portal: {names[pk]}", replace(p, portals=rest)))
+    return [{"label": label, "url": "?" + q.build_qs(without)} for label, without in found]
 
 
 @login_required
@@ -39,7 +68,13 @@ def search(request):
         })
     columns += [{"label": name, "url": None, "arrow": ""} for name in extras]
 
+    status_col = p.fields.index("status") if "status" in p.fields else None
     rows = [q.display_cells(job, p.fields, extras) for job in page]
+    table = [
+        [{"value": v, "pill": status_pill(v) if i == status_col else None} for i, v in enumerate(row)]
+        for row in rows
+    ]
+    portals = q.active_portals()
     selected_statuses = {s.casefold() for s in p.statuses}
 
     return render(request, "jobsearch/search.html", {
@@ -48,9 +83,11 @@ def search(request):
         "total": paginator.count,
         "columns": columns,
         "rows": rows,
+        "table": table,
         "base_qs": q.build_qs(p),
+        "chips": _chips(p, portals),
         "portal_options": [
-            {**o, "checked": o["id"] in p.portals} for o in q.active_portals()
+            {**o, "checked": o["id"] in p.portals} for o in portals
         ],
         "status_options": [
             {"value": s, "checked": s.casefold() in selected_statuses} for s in q.status_options()

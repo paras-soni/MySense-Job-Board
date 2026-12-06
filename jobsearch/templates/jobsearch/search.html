@@ -1,87 +1,92 @@
 {% extends "base.html" %}
-{% block title %}Search · Job Sheets{% endblock %}
+{% block title %}Search · MySense{% endblock %}
 {% block content %}
-<div class="toolbar">
+<div class="page-head">
   <div>
     <h1>Search jobs</h1>
-    <div class="muted" style="font-size:14px">Across the current sheets of all active portals.</div>
+    <p>Across the current sheets of all active portals.</p>
   </div>
   <div class="actions">
-    <a class="btn secondary" href="{% url 'search_export' 'csv' %}?{{ base_qs }}">Export CSV</a>
-    <a class="btn secondary" href="{% url 'search_export' 'xlsx' %}?{{ base_qs }}">Export Excel</a>
+    <details class="dropdown">
+      <summary class="btn secondary">Columns</summary>
+      <div class="menu right">
+        {% for f in field_options %}
+          <label class="check"><input type="checkbox" form="search-form" name="fields" value="{{ f.key }}" {% if f.checked %}checked{% endif %}> {{ f.label }}</label>
+        {% endfor %}
+        <button type="submit" form="search-form" class="btn small">Apply</button>
+      </div>
+    </details>
+    <details class="dropdown">
+      <summary class="btn">Export</summary>
+      <div class="menu right">
+        <a href="{% url 'search_export' 'csv' %}?{{ base_qs }}">Export CSV</a>
+        <a href="{% url 'search_export' 'xlsx' %}?{{ base_qs }}">Export Excel</a>
+      </div>
+    </details>
   </div>
 </div>
 
-<form method="get" class="card" style="margin-bottom:16px">
-  {% for e in p.errors %}<div class="msg error">{{ e }}</div>{% endfor %}
+<form method="get" class="card" id="search-form">
+  {% for e in p.errors %}<div class="alert error" role="alert">{{ e }}</div>{% endfor %}
   <div class="filters">
-    <div><label>Job ID (exact; several allowed)
-      <input type="text" name="job_id" value="{{ p.job_id_raw }}" placeholder="e.g. 10234, 10235"></label></div>
-    <div><label>Job title
-      <input type="text" name="job_title" value="{{ p.text.job_title }}"></label></div>
-    <div><label>Specialty
-      <input type="text" name="specialty" value="{{ p.text.specialty }}"></label></div>
-    <div><label>Degree
-      <input type="text" name="degree" value="{{ p.text.degree }}"></label></div>
-    <div><label>City
-      <input type="text" name="city" value="{{ p.text.city }}"></label></div>
-    <div><label>State
-      <input type="text" name="state" value="{{ p.text.state }}"></label></div>
-    <div><label>Min bill rate
-      <input type="text" inputmode="decimal" name="rate_min" value="{{ p.rate_min_raw }}"></label></div>
-    <div><label>Max bill rate
-      <input type="text" inputmode="decimal" name="rate_max" value="{{ p.rate_max_raw }}"></label></div>
+    <label class="field">Job ID (exact; several allowed)
+      <input type="text" name="job_id" value="{{ p.job_id_raw }}" placeholder="e.g. 10234, 10235"></label>
+    <label class="field">Job title
+      <input type="text" name="job_title" value="{{ p.text.job_title }}"></label>
+    <label class="field">Specialty
+      <input type="text" name="specialty" value="{{ p.text.specialty }}"></label>
+    <label class="field">Degree
+      <input type="text" name="degree" value="{{ p.text.degree }}"></label>
+    <label class="field">City
+      <input type="text" name="city" value="{{ p.text.city }}"></label>
+    <label class="field">State
+      <input type="text" name="state" value="{{ p.text.state }}"></label>
+    <label class="field">Min bill rate
+      <input type="text" inputmode="decimal" name="rate_min" value="{{ p.rate_min_raw }}"></label>
+    <label class="field">Max bill rate
+      <input type="text" inputmode="decimal" name="rate_max" value="{{ p.rate_max_raw }}"></label>
   </div>
 
-  <details class="chooser" {% if p.statuses %}open{% endif %}>
-    <summary>Status{% if p.statuses %} ({{ p.statuses|length }} selected){% endif %}</summary>
-    <div class="checks">
-      {% for s in status_options %}
-        <label><input type="checkbox" name="status" value="{{ s.value }}" {% if s.checked %}checked{% endif %}> {{ s.value }}</label>
-      {% endfor %}
-    </div>
-  </details>
-
-  <details class="chooser" {% if p.portals %}open{% endif %}>
-    <summary>Portal{% if p.portals %} ({{ p.portals|length }} selected){% endif %}</summary>
-    <div class="checks">
-      {% for o in portal_options %}
-        <label><input type="checkbox" name="portal" value="{{ o.id }}" {% if o.checked %}checked{% endif %}> {{ o.name }}</label>
-      {% empty %}<span class="muted">No active portals.</span>
-      {% endfor %}
-    </div>
-  </details>
-
-  <details class="chooser">
-    <summary>Fields to show</summary>
-    <div class="checks">
-      {% for f in field_options %}
-        <label><input type="checkbox" name="fields" value="{{ f.key }}" {% if f.checked %}checked{% endif %}> {{ f.label }}</label>
-      {% endfor %}
-    </div>
-  </details>
-
-  <div class="actions" style="margin-top:16px; justify-content:space-between; flex-wrap:wrap">
+  <div class="filter-bar">
     <div class="actions">
-      <button type="submit" class="btn">Search</button>
-      <a class="btn secondary" href="{% url 'search' %}">Clear</a>
+      <details class="dropdown">
+        <summary class="btn secondary">Status{% if p.statuses %} <span class="count">{{ p.statuses|length }}</span>{% endif %}</summary>
+        <div class="menu">
+          {% for s in status_options %}
+            <label class="check"><input type="checkbox" name="status" value="{{ s.value }}" {% if s.checked %}checked{% endif %}> {{ s.value }}</label>
+          {% endfor %}
+        </div>
+      </details>
+      <details class="dropdown">
+        <summary class="btn secondary">Portal{% if p.portals %} <span class="count">{{ p.portals|length }}</span>{% endif %}</summary>
+        <div class="menu">
+          {% for o in portal_options %}
+            <label class="check"><input type="checkbox" name="portal" value="{{ o.id }}" {% if o.checked %}checked{% endif %}> {{ o.name }}</label>
+          {% empty %}<span class="muted">No active portals.</span>
+          {% endfor %}
+        </div>
+      </details>
+      <label class="check"><input type="checkbox" name="extra" value="1" {% if p.extra %}checked{% endif %} data-autosubmit> Show extra columns</label>
     </div>
-    <label style="display:inline-flex;gap:8px;align-items:center;font-size:14px">
-      <input type="checkbox" name="extra" value="1" {% if p.extra %}checked{% endif %}
-             onchange="this.form.submit()"> Show extra columns
-    </label>
+    <div class="actions">
+      <a class="btn secondary" href="{% url 'search' %}">Clear</a>
+      <button type="submit" class="btn">Search</button>
+    </div>
   </div>
   <input type="hidden" name="sort" value="{{ p.sort }}">
   <input type="hidden" name="dir" value="{{ p.dir }}">
 </form>
 
-<div class="card">
-  <p class="muted" style="margin-top:0;font-size:14px">
-    <b style="color:var(--text)">{{ total }}</b> job{{ total|pluralize }} found
-    {% if total %}· showing {{ page.start_index }}–{{ page.end_index }}{% endif %}
-  </p>
-  <div class="scroll">
-    <table>
+<div class="chips">
+  <span><b>{{ total }}</b> job{{ total|pluralize }} found</span>
+  {% for c in chips %}
+    <a class="chip" href="{{ c.url }}" aria-label="Remove filter {{ c.label }}">{{ c.label }} <span aria-hidden="true">✕</span></a>
+  {% endfor %}
+</div>
+
+<div class="card flush">
+  <div class="table-wrap tall">
+    <table class="data compact">
       <thead>
         <tr>
           {% for c in columns %}
@@ -90,8 +95,8 @@
         </tr>
       </thead>
       <tbody>
-        {% for row in rows %}
-          <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+        {% for row in table %}
+          <tr>{% for cell in row %}<td>{% if cell.pill is not None %}<span class="pill {{ cell.pill }}">{{ cell.value }}</span>{% else %}{{ cell.value }}{% endif %}</td>{% endfor %}</tr>
         {% empty %}
           <tr><td colspan="{{ columns|length }}" class="muted">No jobs match these filters.</td></tr>
         {% endfor %}
@@ -99,11 +104,16 @@
     </table>
   </div>
 
-  {% if page.paginator.num_pages > 1 %}
+  {% if total %}
   <div class="pager">
-    {% if page.has_previous %}<a href="?{{ base_qs }}&page={{ page.previous_page_number }}">← Previous</a>{% endif %}
-    <span class="muted">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a href="?{{ base_qs }}&page={{ page.next_page_number }}">Next →</a>{% endif %}
+    <span>Showing {{ page.start_index }}–{{ page.end_index }} of {{ total }}</span>
+    {% if page.paginator.num_pages > 1 %}
+    <div class="actions">
+      {% if page.has_previous %}<a class="btn small secondary" href="?{{ base_qs }}&page={{ page.previous_page_number }}">← Previous</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn small secondary" href="?{{ base_qs }}&page={{ page.next_page_number }}">Next →</a>{% endif %}
+    </div>
+    {% endif %}
   </div>
   {% endif %}
 </div>

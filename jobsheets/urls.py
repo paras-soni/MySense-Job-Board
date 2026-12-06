@@ -1,8 +1,8 @@
 from django.contrib import admin
 from django.urls import include, path
 
-admin.site.site_header = "Job Sheets Admin"
-admin.site.site_title = "Job Sheets Admin"
+admin.site.site_header = "MySense Admin"
+admin.site.site_title = "MySense Admin"
 admin.site.index_title = "Manage users, portals, statuses, display fields and the activity log"
 
 urlpatterns = [

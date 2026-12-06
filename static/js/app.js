@@ -1,0 +1,97 @@
+// MySense UI helpers. Loaded with "defer"; every block is optional per page.
+(function () {
+  var root = document.documentElement;
+  function save(key, value) { try { localStorage.setItem(key, value); } catch (e) {} }
+
+  // Light / dark. Same "theme" key as the Django admin, so both stay in step.
+  var themeBtn = document.getElementById("theme-toggle");
+  if (themeBtn) {
+    var label = function () {
+      var text = root.dataset.theme === "dark" ? "Light mode" : "Dark mode";
+      themeBtn.querySelector(".label").textContent = text;
+      themeBtn.title = text;
+    };
+    themeBtn.addEventListener("click", function () {
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      save("theme", root.dataset.theme);
+      label();
+    });
+    label();
+  }
+
+  var collapseBtn = document.getElementById("sidebar-toggle");
+  if (collapseBtn) {
+    collapseBtn.setAttribute("aria-pressed", root.dataset.sidebar === "collapsed");
+    collapseBtn.addEventListener("click", function () {
+      var collapsed = root.dataset.sidebar !== "collapsed";
+      root.dataset.sidebar = collapsed ? "collapsed" : "open";
+      collapseBtn.setAttribute("aria-pressed", collapsed);
+      save("mysense-sidebar", root.dataset.sidebar);
+    });
+  }
+
+  // Toasts: success messages fade after 6 s, errors stay until closed.
+  document.querySelectorAll(".toast").forEach(function (toast) {
+    toast.querySelector("button").addEventListener("click", function () { toast.remove(); });
+    if (!toast.classList.contains("error")) setTimeout(function () { toast.remove(); }, 6000);
+  });
+
+  var show = document.getElementById("show-password");
+  if (show) {
+    show.addEventListener("click", function () {
+      var input = document.getElementById("password");
+      var hidden = input.type === "password";
+      input.type = hidden ? "text" : "password";
+      show.textContent = hidden ? "Hide" : "Show";
+    });
+  }
+
+  // Drag-and-drop file picker.
+  var zone = document.querySelector(".dropzone");
+  if (zone) {
+    var input = zone.querySelector("input[type=file]");
+    var name = zone.querySelector(".filename");
+    var showName = function () { name.textContent = input.files.length ? input.files[0].name : ""; };
+    input.addEventListener("change", showName);
+    ["dragenter", "dragover"].forEach(function (type) {
+      zone.addEventListener(type, function (e) { e.preventDefault(); zone.classList.add("drag"); });
+    });
+    ["dragleave", "drop"].forEach(function (type) {
+      zone.addEventListener(type, function (e) { e.preventDefault(); zone.classList.remove("drag"); });
+    });
+    zone.addEventListener("drop", function (e) {
+      if (!e.dataTransfer.files.length) return;
+      var dt = new DataTransfer();
+      dt.items.add(e.dataTransfer.files[0]);
+      input.files = dt.files;
+      showName();
+    });
+    // A file dropped just outside the box must not make the browser leave the page.
+    ["dragover", "drop"].forEach(function (type) {
+      window.addEventListener(type, function (e) { e.preventDefault(); });
+    });
+    zone.closest("form").addEventListener("submit", function () {
+      var btn = this.querySelector("button[type=submit]");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Reading file…';
+    });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) location.reload(); });
+  }
+
+  // Dropdowns close on outside click or Escape; only one is open at a time.
+  var dropdowns = document.querySelectorAll("details.dropdown");
+  function closeOthers(keep) {
+    dropdowns.forEach(function (d) { if (d !== keep) d.open = false; });
+  }
+  document.addEventListener("click", function (e) { closeOthers(e.target.closest("details.dropdown")); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    dropdowns.forEach(function (d) {
+      if (d.open) { d.open = false; d.querySelector("summary").focus(); }
+    });
+  });
+
+  document.querySelectorAll("[data-autosubmit]").forEach(function (el) {
+    el.addEventListener("change", function () { el.form.submit(); });
+  });
+})();

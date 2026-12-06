@@ -170,6 +170,11 @@ class UploadFlowTests(FlowBase):
         self.assertContains(r, "Portal B")
         self.assertNotContains(r, "Portal C")
 
+    def test_home_summary_counts(self):
+        self.upload(self.u1, self.portal, self.rows(5))
+        summary = self.client.get(reverse("home")).context["summary"]
+        self.assertEqual(summary, {"portals": 2, "uploaded": 1, "empty": 1, "jobs": 5})
+
     def test_user_uploads_to_empty_portal(self):
         r = self.upload(self.u1, self.portal, self.rows(5))
         self.assertContains(r, "Uploaded Portal A: 5 jobs.")

@@ -1,0 +1,30 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:"MySense Admin" }}{% endblock %}
+
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header|default:"MySense Admin" }}</a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+
+{% block nav-global %}{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  /* Colour match with the MySense app (layout is Django's own). */
+  html:root, html[data-theme="light"], html[data-theme="dark"] {
+    --primary:#4f46e5; --secondary:#4338ca; --accent:#e0e7ff; --primary-fg:#fff;
+    --header-bg:#4f46e5; --header-color:#fff; --header-branding-color:#fff; --header-link-color:#fff;
+    --breadcrumbs-bg:#4338ca; --breadcrumbs-fg:#e0e7ff; --breadcrumbs-link-fg:#fff;
+    --button-bg:#4f46e5; --button-hover-bg:#4338ca;
+    --default-button-bg:#4338ca; --default-button-hover-bg:#3730a3;
+    --object-tools-bg:#556072; --object-tools-hover-bg:#374151;
+  }
+  html:root, html[data-theme="light"] { --link-fg:#3730a3; --link-hover-color:#4f46e5; --selected-row:#eef0ff; }
+  html[data-theme="dark"] { --link-fg:#c7d2fe; --link-hover-color:#e0e7ff; --link-selected-fg:#a5b4fc; --selected-row:#262a4a; }
+  @media (prefers-color-scheme: dark) {
+    html:root:not([data-theme="light"]) { --link-fg:#c7d2fe; --link-hover-color:#e0e7ff; --link-selected-fg:#a5b4fc; --selected-row:#262a4a; }
+  }
+  .module h2, .module caption, .inline-group h2 { background:#4f46e5; color:#fff; }
+</style>
+{% endblock %}

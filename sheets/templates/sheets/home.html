@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Sheets · Job Sheets{% endblock %}
+{% block title %}Sheets · MySense{% endblock %}
 {% block content %}
-<div class="toolbar">
+<div class="page-head">
   <div>
     <h1>Sheets</h1>
-    <div class="muted" style="font-size:14px">One current sheet per portal.</div>
+    <p>One current sheet per portal.</p>
   </div>
   {% if user.is_admin %}
     <button type="button" class="btn danger secondary"
@@ -17,34 +17,42 @@
   {% endif %}
 </div>
 
-<div class="card scroll">
+<div class="stats">
+  <div class="stat">Active portals<b>{{ summary.portals }}</b></div>
+  <div class="stat">Uploaded<b>{{ summary.uploaded }}</b></div>
+  <div class="stat">Waiting for upload<b>{{ summary.empty }}</b></div>
+  <div class="stat">Total jobs<b>{{ summary.jobs }}</b></div>
+</div>
+
+<div class="card flush">
   {% if rows %}
-  <table>
+  <div class="table-wrap">
+  <table class="data">
     <thead>
-      <tr><th>Portal</th><th>Status</th><th>Uploaded by</th><th>Uploaded at</th><th>Jobs</th><th></th></tr>
+      <tr><th>Portal</th><th>Status</th><th>Uploaded by</th><th>Uploaded at</th><th>Jobs</th><th style="text-align:right">Actions</th></tr>
     </thead>
     <tbody>
     {% for row in rows %}
       <tr>
         <td><b>{{ row.portal.name }}</b></td>
         {% if row.sheet %}
-          <td><span class="badge ok">Uploaded</span></td>
+          <td><span class="pill ok">Uploaded</span></td>
           <td>{{ row.sheet.uploaded_by.name }}</td>
           <td>{{ row.sheet.uploaded_at|date:"d M Y, H:i" }}</td>
           <td>{{ row.sheet.job_count }}</td>
         {% else %}
-          <td><span class="badge">Empty</span></td>
+          <td><span class="pill">Empty</span></td>
           <td class="muted">-</td><td class="muted">-</td><td class="muted">-</td>
         {% endif %}
         <td>
-          <div class="actions" style="justify-content:flex-end">
+          <div class="actions" style="justify-content:flex-end;flex-wrap:nowrap">
             {% if not row.sheet %}
-              <a class="btn" href="{% url 'upload' row.portal.pk %}">Upload</a>
+              <a class="btn small" href="{% url 'upload' row.portal.pk %}">Upload</a>
             {% else %}
-              <a class="btn secondary" href="{% url 'upload' row.portal.pk %}">Edit</a>
+              <a class="btn small secondary" href="{% url 'upload' row.portal.pk %}">Edit</a>
             {% endif %}
             {% if user.is_admin and row.sheet %}
-              <button type="button" class="btn danger secondary"
+              <button type="button" class="btn small danger secondary"
                       data-confirm-url="{% url 'sheet_delete' row.portal.pk %}"
                       data-confirm-message="Permanently delete the {{ row.portal.name }} sheet ({{ row.sheet.job_count }} jobs)? This cannot be undone."
                       data-confirm-danger="1" data-confirm-label="Delete">Delete</button>
@@ -55,8 +63,9 @@
     {% endfor %}
     </tbody>
   </table>
+  </div>
   {% else %}
-    <p class="muted" style="margin:0">No active portals yet.
+    <p class="muted" style="margin:0;padding:20px">No active portals yet.
       {% if user.is_admin %}Add one in the <a href="{% url 'admin:portals_portal_add' %}">admin area</a>.{% else %}Ask an admin to set one up.{% endif %}</p>
   {% endif %}
 </div>

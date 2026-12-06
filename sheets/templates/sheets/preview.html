@@ -1,56 +1,55 @@
 {% extends "base.html" %}
 {% block title %}Preview · {{ portal.name }}{% endblock %}
 {% block content %}
-<div class="toolbar"><h1>Preview: {{ portal.name }}</h1>
-  <span class="muted">{{ pending.filename }}</span></div>
+<div class="page-head">
+  <div><h1>Preview: {{ portal.name }}</h1><p>{{ pending.filename }}</p></div>
+</div>
+
+<div class="stats">
+  <div class="stat">Jobs to import<b>{{ stats.job_count }}</b></div>
+  {% if sheet %}<div class="stat">Jobs in current sheet<b>{{ sheet.job_count }}</b></div>{% endif %}
+  <div class="stat">Rows with duplicate IDs skipped<b>{{ stats.duplicates_skipped }}</b></div>
+  <div class="stat">Rows without Job ID skipped<b>{{ stats.missing_id_skipped }}</b></div>
+</div>
 
 <div class="card">
-  <div class="stats">
-    <div class="stat"><b>{{ stats.job_count }}</b>jobs to import</div>
-    {% if sheet %}<div class="stat"><b>{{ sheet.job_count }}</b>jobs in current sheet</div>{% endif %}
-    <div class="stat"><b>{{ stats.duplicates_skipped }}</b>duplicate IDs skipped</div>
-    <div class="stat"><b>{{ stats.missing_id_skipped }}</b>rows without Job ID skipped</div>
-  </div>
-
   {% if stats.missing_columns %}
-    <p class="muted" style="font-size:14px">Columns not found in the file (will show “-”):
-      {{ stats.missing_columns|join:", " }}.</p>
+    <p class="alert warn">Columns not found in the file (will show “-”): {{ stats.missing_columns|join:", " }}.</p>
   {% endif %}
   {% if stats.extra_headers %}
-    <p class="muted" style="font-size:14px">Extra columns kept (shown with “Show extra columns”):
-      {{ stats.extra_headers|join:", " }}.</p>
+    <p class="alert">Extra columns kept (shown with “Show extra columns”): {{ stats.extra_headers|join:", " }}.</p>
   {% endif %}
 
-  <p class="muted" style="font-size:14px">Showing the first {{ shown }} of {{ stats.job_count }} jobs.</p>
-  <div class="scroll">
-    <table>
+  <p class="muted" style="margin-top:0">Showing the first {{ shown }} of {{ stats.job_count }} jobs.</p>
+  <div class="table-wrap boxed tall">
+    <table class="data compact">
       <thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
       <tbody>
-      {% for row in table %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+      {% for row in table %}<tr>{% for cell in row %}<td>{% if cell.pill is not None %}<span class="pill {{ cell.pill }}">{{ cell.value }}</span>{% else %}{{ cell.value }}{% endif %}</td>{% endfor %}</tr>
       {% empty %}<tr><td colspan="{{ columns|length }}" class="muted">No importable rows in this file.</td></tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
+</div>
 
-  <div class="actions" style="margin-top:20px">
-    <button type="button" class="btn {% if sheet %}danger{% endif %}"
-            {% if not stats.job_count %}disabled{% else %}
-            data-confirm-url="{% url 'upload_confirm' pending.pk %}"
-            data-confirm-message="{{ confirm_message }}"
-            {% if sheet %}data-confirm-danger="1"{% endif %}
-            data-confirm-label="{% if sheet %}Replace sheet{% else %}Upload{% endif %}"{% endif %}>
-      {% if sheet %}Replace sheet{% else %}Confirm upload{% endif %}
-    </button>
-    <form method="post" action="{% url 'upload_cancel' pending.pk %}">{% csrf_token %}
-      <button type="submit" class="btn secondary">Cancel</button>
-    </form>
-  </div>
+<div class="actions action-bar">
+  <form method="post" action="{% url 'upload_cancel' pending.pk %}">{% csrf_token %}
+    <button type="submit" class="btn secondary">Cancel</button>
+  </form>
+  <button type="button" class="btn {% if sheet %}danger{% endif %}"
+          {% if not stats.job_count %}disabled{% else %}
+          data-confirm-url="{% url 'upload_confirm' pending.pk %}"
+          data-confirm-message="{{ confirm_message }}"
+          {% if sheet %}data-confirm-danger="1"{% endif %}
+          data-confirm-label="{% if sheet %}Replace sheet{% else %}Upload{% endif %}"{% endif %}>
+    {% if sheet %}Replace sheet{% else %}Confirm upload{% endif %}
+  </button>
 </div>
 {% include "sheets/_confirm_dialog.html" %}
 {% if busy %}
 <dialog id="busy-dialog">
-  <h2 style="font-size:18px">Upload not completed</h2>
+  <h2>Upload not completed</h2>
   <p>{{ busy_message }}</p>
   <form method="post" action="{% url 'upload_confirm' pending.pk %}">{% csrf_token %}
     <menu>
