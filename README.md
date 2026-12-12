@@ -1,6 +1,6 @@
 # MySense: job sheet upload, search and export
 
-Django + PostgreSQL. Phase 1: login, roles, users, portals, header mappings, statuses.
+Django + SQLite. Phase 1: login, roles, users, portals, header mappings, statuses.
 Phase 2: Sheets screen, upload / edit (replace) / delete, activity log.
 Phase 3: Search page with filters, field chooser, sorting, extra-columns toggle, CSV/Excel export.
 
@@ -56,8 +56,61 @@ To restore: stop the server, delete `db.sqlite3-wal` and `db.sqlite3-shm` if pre
 
 Traffic is plain `http://`, so use it only on a trusted network.
 
+## Run online (PythonAnywhere, free)
+
+Push the code to GitHub first. Replace `YOURNAME` everywhere below with your PythonAnywhere username (use lowercase).
+On an EU account the address is `YOURNAME.eu.pythonanywhere.com`.
+
+1. Create a free account at pythonanywhere.com.
+2. **Consoles > Bash**:
+   ```bash
+   git clone https://github.com/paras-soni/MySense-Job-Board.git mysense
+   cd mysense
+   mkvirtualenv --python=/usr/bin/python3.13 mysense
+   pip install --no-cache-dir -r requirements.txt
+   ```
+3. **Keep your current data:** on your PC run `venv\Scripts\python backup.py`, rename the new file in `backups\` to `db.sqlite3`, and upload it into `/home/YOURNAME/mysense/` from the **Files** tab. Do this before step 4. Skip it to start empty.
+4. Back in the console:
+   ```bash
+   python setup_online.py YOURNAME.pythonanywhere.com
+   python manage.py createsuperuser     # only if you skipped step 3
+   ```
+5. **Web > Add a new web app > Manual configuration > Python 3.13**, then set:
+   - Source code and Working directory: `/home/YOURNAME/mysense`
+   - Virtualenv: `mysense`
+6. Open the **WSGI configuration file** linked on the Web tab, replace everything in it with:
+   ```python
+   import os
+   import sys
+
+   sys.path.insert(0, "/home/YOURNAME/mysense")
+   os.environ["DJANGO_SETTINGS_MODULE"] = "jobsheets.settings"
+
+   from django.core.wsgi import get_wsgi_application
+   application = get_wsgi_application()
+   ```
+7. Turn **Force HTTPS** on, then click **Reload**.
+
+**Monthly:** log in and click the button on the Web tab that extends the app, or it stops.
+
+**Updating:** in a Bash console:
+```bash
+workon mysense && cd ~/mysense && python backup.py && git pull && pip install --no-cache-dir -r requirements.txt && python setup_online.py
+```
+then **Reload** on the Web tab.
+
+**Backups:** run `python backup.py` in the console and download the file from `mysense/backups/`.
+
+## Login security
+- 5 wrong passwords for an email from one network address lock it for 15 minutes; the page shows the attempts left. 20 wrong passwords from one address (any email) block that address.
+- Logout after 2 hours idle, 12 hours at most, or on closing the browser.
+- New and reset passwords need 12+ characters, not common, not all numbers, not similar to the name or email. Existing passwords keep working until reset.
+- Admins see every sign-in attempt under **System > Login history**. Resetting a password lifts that user's lockout.
+- If the only admin is locked out: wait 15 minutes, or run `python manage.py unlock their@email` on the server.
+- Online, the old `/admin/` pages are switched off.
+
 ## Admin setup (Manage pages)
-Admins see three categories in the sidebar: **General** (Overview, Users), **Portals** (Portals, Portal Mapping, Statuses) and **System** (Default columns, Activity log). The old Django admin is still at `/admin/` as a backup.
+Admins see three categories in the sidebar: **General** (Overview, Users), **Portals** (Portals, Portal Mapping, Statuses) and **System** (Default columns, Activity log, Login history). On the local network the old Django admin is still at `/admin/` as a backup.
 
 - **Portal Mapping:** the mapping options portals can use. Add your own (it becomes a Search and export column) and reorder them.
 - **Add all mappings** on a portal fills every option in that order; reorder, edit headings or remove rows before saving.

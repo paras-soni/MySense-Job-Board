@@ -1,7 +1,10 @@
+from datetime import timedelta
+
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
-from .models import Role, User
+from .models import LoginThrottle, Role, User
 
 
 class AccountTests(TestCase):
@@ -62,3 +65,131 @@ class AccountTests(TestCase):
         )
         self.assertEqual(r.status_code, 302)
         self.assertTrue(User.objects.filter(email="new@example.com").exists())
+
+
+class LoginSecurityTests(TestCase):
+    PASSWORD = "Correct-Horse-77"
+
+    def setUp(self):
+        self.admin = User.objects.create_superuser("boss@example.com", self.PASSWORD, name="Boss")
+        self.user = User.objects.create_user("u@example.com", self.PASSWORD, name="Uma")
+
+    def attempt(self, password="nope", email="u@example.com", **extra):
+        return self.client.post(reverse("login"), {"username": email, "password": password}, **extra)
+
+    def signed_in(self):
+        return "_auth_user_id" in self.client.session
+
+    def test_counts_down_then_locks_even_with_the_right_password(self):
+        for left in ("4 attempts", "3 attempts", "2 attempts", "1 attempt "):
+            r = self.attempt()
+            self.assertContains(r, "Either username or password is wrong.")
+            self.assertContains(r, left)
+        self.assertContains(self.attempt(), "No attempts left. Try again in 15 minutes.")
+        r = self.attempt(self.PASSWORD)
+        self.assertContains(r, "Too many wrong attempts")
+        self.assertFalse(self.signed_in())
+
+    def test_unknown_and_inactive_accounts_look_the_same(self):
+        self.assertContains(self.attempt(email="ghost@example.com"),
+                            "Either username or password is wrong. 4 attempts left.")
+        self.user.is_active = False
+        self.user.save()
+        self.assertContains(self.attempt(self.PASSWORD),
+                            "Either username or password is wrong. 4 attempts left.")
+
+    def test_email_case_cannot_dodge_the_lock(self):
+        for email in ("u@example.com", "U@example.com", " u@EXAMPLE.com ") * 2:
+            self.attempt(email=email)
+        self.assertContains(self.attempt(self.PASSWORD), "Too many wrong attempts")
+
+    def test_success_resets_the_count(self):
+        for _ in range(4):
+            self.attempt()
+        self.assertEqual(self.attempt(self.PASSWORD).status_code, 302)
+        self.client.post(reverse("logout"))
+        self.assertContains(self.attempt(), "4 attempts left")
+
+    def test_lock_expires(self):
+        for _ in range(5):
+            self.attempt()
+        LoginThrottle.objects.update(
+            locked_until=timezone.now() - timedelta(seconds=1),
+            last_failure_at=timezone.now() - timedelta(minutes=16))
+        self.assertEqual(self.attempt(self.PASSWORD).status_code, 302)
+
+    def test_many_emails_from_one_address_are_blocked(self):
+        for i in range(20):
+            self.attempt(email=f"x{i}@example.com")
+        self.assertContains(self.attempt(self.PASSWORD), "Too many wrong attempts")
+        self.assertEqual(
+            self.attempt(self.PASSWORD, REMOTE_ADDR="10.0.0.9").status_code, 302)
+
+    def test_forwarded_address_ignored_unless_trusted(self):
+        for i in range(5):
+            self.attempt(HTTP_X_REAL_IP=f"10.1.1.{i}")
+        self.assertContains(self.attempt(HTTP_X_REAL_IP="10.1.1.99"), "Too many wrong attempts")
+        with self.settings(TRUST_X_REAL_IP=True):
+            self.assertContains(self.attempt(HTTP_X_REAL_IP="10.1.1.99"), "4 attempts left")
+
+    def test_password_reset_lifts_the_lock_and_enforces_rules(self):
+        for _ in range(5):
+            self.attempt()
+        self.client.force_login(self.admin)
+        url = reverse("m_user_edit", args=[self.user.pk])
+        weak = {"action": "password", "new_password1": "short1pass", "new_password2": "short1pass"}
+        self.assertContains(self.client.post(url, weak), "at least 12 characters")
+        good = {"action": "password", "new_password1": "Another-Pass-88",
+                "new_password2": "Another-Pass-88"}
+        self.assertEqual(self.client.post(url, good).status_code, 302)
+        self.client.logout()
+        self.assertEqual(self.attempt("Another-Pass-88").status_code, 302)
+
+    def test_history_is_admin_only_and_never_stores_passwords(self):
+        self.attempt("Secret-Typed-1")
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(reverse("m_logins")).status_code, 403)
+        self.client.force_login(self.admin)
+        r = self.client.get(reverse("m_logins"))
+        self.assertContains(r, "u@example.com")
+        self.assertNotContains(r, "Secret-Typed-1")
+
+    def _age(self, seen=0, started=0):
+        s = self.client.session
+        s["session_seen"] -= seen
+        s["session_started"] -= started
+        s.save()
+
+    def test_idle_timeout(self):
+        self.client.force_login(self.user)
+        self._age(seen=2 * 3600 - 60)
+        self.assertEqual(self.client.get(reverse("home")).status_code, 200)
+        self._age(seen=2 * 3600 + 1)
+        r = self.client.get(reverse("home"))
+        self.assertIn(reverse("login"), r["Location"])
+        self.assertFalse(self.signed_in())
+
+    def test_session_check_is_not_activity(self):
+        self.client.force_login(self.user)
+        self._age(seen=3600)
+        before = self.client.session["session_seen"]
+        self.assertEqual(self.client.get(reverse("session_check")).status_code, 204)
+        self.assertEqual(self.client.session["session_seen"], before)
+        self._age(seen=3601)
+        self.assertEqual(self.client.get(reverse("session_check")).status_code, 401)
+
+    def test_maximum_session_length(self):
+        self.client.force_login(self.user)
+        self._age(started=12 * 3600 + 1)
+        self.assertEqual(self.client.get(reverse("home")).status_code, 302)
+
+    def test_security_headers(self):
+        r = self.client.get(reverse("login"))
+        self.assertIn("script-src 'self'", r["Content-Security-Policy"])
+        self.assertEqual(r["Cache-Control"].count("no-store"), 1)
+
+    def test_django_admin_has_no_second_login(self):
+        r = self.client.post("/admin/login/?next=/admin/",
+                             {"username": "boss@example.com", "password": self.PASSWORD})
+        self.assertTrue(r["Location"].startswith(reverse("login")))
+        self.assertFalse(self.signed_in())

@@ -3,13 +3,14 @@
 {% block login %}
 <div class="card">
   <div class="brand"><span class="mark" aria-hidden="true">MS</span>MySense</div>
+  {% for message in messages %}<div class="alert warn" role="status">{{ message }}</div>{% endfor %}
   <form method="post">
     {% csrf_token %}
     {% if form.non_field_errors %}
-      <div class="alert error" role="alert" style="margin:0">Incorrect email or password, or the account is inactive.</div>
+      <div class="alert error flat" role="alert">{{ form.non_field_errors.0 }}</div>
     {% endif %}
     <label class="field">Email
-      <input type="email" name="username" autocomplete="username" autofocus required></label>
+      <input type="email" name="username" value="{{ form.username.value|default_if_none:'' }}" autocomplete="username" autofocus required></label>
     <div class="field">
       <label for="password">Password</label>
       <div class="password">

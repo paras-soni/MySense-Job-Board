@@ -14,7 +14,8 @@ from django.utils.dateparse import parse_date
 from django.utils.http import urlencode
 from django.views.decorators.http import require_POST
 
-from accounts.models import Role, User
+from accounts import security
+from accounts.models import LoginEvent, LoginOutcome, Role, User
 from jobsearch.models import DisplaySetting
 from jobsearch.queries import default_fields
 from portals.models import MappingOption, Portal, Status
@@ -96,6 +97,7 @@ def user_edit(request, pk):
         return redirect("m_users")
     if action == "password" and password_form.is_valid():
         password_form.save()
+        security.unlock(target.email)  # a new password also lifts a lockout
         if target.pk == request.user.pk:
             update_session_auth_hash(request, target)  # stay logged in
         messages.success(request, f"Password reset for {target.name}.")
@@ -281,4 +283,19 @@ def activity_log(request):
         "query": urlencode({k: v for k, v in f.items() if v}),
         "users": User.objects.all(), "actions": Action.choices,
         "portal_names": names.values_list("portal_name", flat=True).distinct(),
+    })
+
+
+@admin_page("logins")
+def login_history(request):
+    f = {k: request.GET.get(k, "").strip() for k in ("email", "outcome")}
+    qs = LoginEvent.objects.all()
+    if f["email"]:
+        qs = qs.filter(email__icontains=f["email"])
+    if f["outcome"] in LoginOutcome.values:
+        qs = qs.filter(outcome=f["outcome"])
+    return render(request, "console/logins.html", {
+        "page": Paginator(qs, LOG_PAGE_SIZE).get_page(request.GET.get("page")),
+        "f": f, "outcomes": LoginOutcome.choices,
+        "query": urlencode({k: v for k, v in f.items() if v}),
     })

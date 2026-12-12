@@ -18,4 +18,5 @@ urlpatterns = [
     path("statuses/<int:pk>/delete/", views.status_delete, name="m_status_delete"),
     path("default-columns/", views.columns, name="m_columns"),
     path("activity-log/", views.activity_log, name="m_log"),
+    path("login-history/", views.login_history, name="m_logins"),
 ]

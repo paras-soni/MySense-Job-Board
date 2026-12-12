@@ -134,3 +134,62 @@
     el.addEventListener("change", function () { el.form.submit(); });
   });
 })();
+
+// "Upload busy" pop-up.
+(function () {
+  var busy = document.getElementById("busy-dialog");
+  if (busy) busy.showModal();
+  document.querySelectorAll("[data-close]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      button.closest("dialog").close();
+      if (button.hasAttribute("data-pick-file")) document.querySelector("input[type=file]").click();
+    });
+  });
+  document.querySelectorAll("[data-once]").forEach(function (button) {
+    button.addEventListener("click", function () { setTimeout(function () { button.disabled = true; }); });
+  });
+})();
+
+// When the session times out, an open page goes to the login screen by itself.
+(function () {
+  var app = document.querySelector("[data-session-check]");
+  if (!app) return;
+  setInterval(function () {
+    fetch(app.dataset.sessionCheck, { cache: "no-store" }).then(function (r) {
+      if (r.status === 401) location.reload();
+    }).catch(function () {});
+  }, 60000);
+})();
+
+// Delete confirmation pop-up.
+(function () {
+  var dlg = document.getElementById("confirm-dialog");
+  if (!dlg) return;
+  var form = document.getElementById("confirm-form");
+  var msg = document.getElementById("confirm-message");
+  var wrap = document.getElementById("typed-wrap");
+  var typed = document.getElementById("confirm-text");
+  var ok = document.getElementById("confirm-ok");
+  var needsTyping = false;
+
+  document.querySelectorAll("[data-confirm-url]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      form.action = btn.dataset.confirmUrl;
+      msg.textContent = btn.dataset.confirmMessage;
+      needsTyping = btn.dataset.confirmTyped === "1";
+      wrap.hidden = !needsTyping;
+      typed.value = "";
+      ok.disabled = needsTyping;
+      ok.className = "btn" + (btn.dataset.confirmDanger === "1" ? " danger" : "");
+      ok.textContent = btn.dataset.confirmLabel || "Confirm";
+      dlg.showModal();
+      if (needsTyping) typed.focus();
+    });
+  });
+  typed.addEventListener("input", function () {
+    ok.disabled = needsTyping && typed.value.trim() !== "DELETE";
+  });
+  document.getElementById("confirm-cancel").addEventListener("click", function () { dlg.close(); });
+  // Prevent double submission.
+  form.addEventListener("submit", function () { ok.disabled = true; });
+})();

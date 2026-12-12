@@ -69,3 +69,35 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return f"{self.name} <{self.email}>"
+
+
+class LoginThrottle(models.Model):
+    """Failed-login counter. One row per (email, network address); email "" counts
+    every failure from that address."""
+
+    email = models.CharField(max_length=254, blank=True)
+    ip = models.CharField(max_length=45, blank=True)
+    failures = models.PositiveIntegerField(default=0)
+    last_failure_at = models.DateTimeField(null=True)
+    locked_until = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["email", "ip"], name="uniq_throttle_email_ip"),
+        ]
+
+
+class LoginOutcome(models.TextChoices):
+    SUCCESS = "success", "Signed in"
+    FAILED = "failed", "Wrong username or password"
+    BLOCKED = "blocked", "Blocked (locked out)"
+
+
+class LoginEvent(models.Model):
+    email = models.CharField(max_length=254)  # as typed; may not belong to any user
+    ip = models.CharField(max_length=45, blank=True)
+    outcome = models.CharField(max_length=10, choices=LoginOutcome.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]

@@ -4,21 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}MySense{% endblock %}</title>
-  <script>
-    // Applied before the first paint, so there is no flash of the wrong theme.
-    (function () {
-      var theme, sidebar;
-      try { theme = localStorage.getItem("theme"); sidebar = localStorage.getItem("mysense-sidebar"); } catch (e) {}
-      if (theme !== "light" && theme !== "dark") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      document.documentElement.dataset.theme = theme;
-      document.documentElement.dataset.sidebar = sidebar || "open";
-    })();
-  </script>
+  <script src="{% static 'js/theme.js' %}"></script>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'js/app.js' %}" defer></script>
 </head>
 <body>
-  {% if messages %}
+  {% if messages and user.is_authenticated %}
     <div class="toasts" aria-live="polite">
       {% for message in messages %}
         <div class="toast {{ message.tags }}" role="status"><span>{{ message }}</span><button type="button" aria-label="Dismiss">×</button></div>
@@ -28,7 +19,7 @@
 
   {% if user.is_authenticated %}
   {% with current=request.resolver_match.url_name %}
-  <div class="app">
+  <div class="app" data-session-check="{% url 'session_check' %}">
     <nav class="sidebar" aria-label="Main">
       <div class="brand"><span class="mark" aria-hidden="true">MS</span><span class="label">MySense</span></div>
       <a class="nav-item {% if not request.section and current != 'search' %}active{% endif %}" href="{% url 'home' %}" title="Sheets">
@@ -51,11 +42,12 @@
           <a class="nav-item{% if request.section == 'statuses' %} current" aria-current="page{% endif %}" href="{% url 'm_statuses' %}" title="Statuses"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12l-8 8-8-8V4h8zM8 8h.01"/></svg><span class="label">Statuses</span></a>
         </div>
       </div>
-      <div class="nav-group{% if request.section == 'columns' or request.section == 'log' %} open{% endif %}" role="group" aria-label="System">
+      <div class="nav-group{% if request.section == 'columns' or request.section == 'log' or request.section == 'logins' %} open{% endif %}" role="group" aria-label="System">
         <div class="nav-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/></svg><span>System</span></div>
         <div class="nav-items">
           <a class="nav-item{% if request.section == 'columns' %} current" aria-current="page{% endif %}" href="{% url 'm_columns' %}" title="Default columns"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM10 4v16M15 4v16"/></svg><span class="label">Default columns</span></a>
           <a class="nav-item{% if request.section == 'log' %} current" aria-current="page{% endif %}" href="{% url 'm_log' %}" title="Activity log"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg><span class="label">Activity log</span></a>
+          <a class="nav-item{% if request.section == 'logins' %} current" aria-current="page{% endif %}" href="{% url 'm_logins' %}" title="Login history"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span class="label">Login history</span></a>
         </div>
       </div>
       {% endif %}

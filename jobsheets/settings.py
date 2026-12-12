@@ -44,6 +44,8 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "accounts.middleware.SessionTimeoutMiddleware",
+    "accounts.middleware.SecurityHeadersMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -77,7 +79,10 @@ if DATABASES["default"]["ENGINE"] == "django.db.backends.sqlite3":
     DATABASES["default"]["OPTIONS"] = {
         "timeout": 10,  # seconds to wait for another write before reporting "busy"
         "transaction_mode": "IMMEDIATE",
-        "init_command": "PRAGMA journal_mode=WAL;",  # reading continues during uploads
+        # WAL lets reading continue during uploads, but is unreliable on network disks
+        # (PythonAnywhere), so setup_online.py switches it off.
+        "init_command": "PRAGMA journal_mode=%s;" % (
+            "WAL" if os.environ.get("SQLITE_WAL", "1") == "1" else "DELETE"),
     }
 
 AUTH_USER_MODEL = "accounts.User"
@@ -85,9 +90,23 @@ AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-     "OPTIONS": {"min_length": 8}},
+     "OPTIONS": {"min_length": 12}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+     "OPTIONS": {"user_attributes": ("name", "email")}},
 ]
+
+# Login security
+LOGIN_MAX_ATTEMPTS = 5            # wrong passwords per email and network address
+LOGIN_MAX_ATTEMPTS_PER_IP = 20    # wrong passwords from one address, any email
+LOGIN_LOCKOUT_MINUTES = 15
+TRUST_X_REAL_IP = os.environ.get("TRUST_X_REAL_IP", "0") == "1"
+SESSION_IDLE_SECONDS = 2 * 60 * 60
+SESSION_MAX_SECONDS = 12 * 60 * 60
+SESSION_COOKIE_AGE = SESSION_MAX_SECONDS
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+CSRF_COOKIE_HTTPONLY = True
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
@@ -125,3 +144,8 @@ if os.environ.get("HTTPS_ONLY", "0") == "1":
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+
+# The old Django admin is off online; the Manage pages replace it.
+ENABLE_DJANGO_ADMIN = os.environ.get(
+    "ENABLE_DJANGO_ADMIN", "0" if os.environ.get("HTTPS_ONLY") == "1" else "1") == "1"
