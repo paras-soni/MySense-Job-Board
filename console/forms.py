@@ -8,7 +8,7 @@ from accounts.admin import UserCreateForm
 from accounts.models import User
 from jobsearch.models import DisplaySetting
 from jobsearch.queries import field_labels
-from portals.models import MappingOption, Portal, PortalMapping, StandardField, Status
+from portals.models import MappingOption, Portal, PortalMapping, Status
 
 RESERVED_LABELS = {"portal"}
 
@@ -108,8 +108,7 @@ class MappingOptionForm(forms.Form):
 
     def clean_label(self):
         label = " ".join(self.cleaned_data["label"].split())
-        taken = {value.casefold() for value in field_labels().values()}
-        taken |= {value.casefold() for value in StandardField.labels} | RESERVED_LABELS
+        taken = {value.casefold() for value in field_labels().values()} | RESERVED_LABELS
         if label.casefold() in taken:
             raise forms.ValidationError("An option with this name already exists.")
         return label
@@ -129,9 +128,24 @@ class MappingOptionForm(forms.Form):
         return option
 
 
+class MappingRenameForm(forms.Form):
+    label = forms.CharField(max_length=50)
+
+    def __init__(self, *args, option, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.option = option
+
+    def clean_label(self):
+        label = " ".join(self.cleaned_data["label"].split())
+        others = {o.label.casefold() for o in MappingOption.objects.exclude(pk=self.option.pk)}
+        if label.casefold() in others | RESERVED_LABELS:
+            raise forms.ValidationError(f"An option named “{label}” already exists.")
+        return label
+
+
 @transaction.atomic
 def delete_option(option):
-    """Remove an admin-added option from every portal and from the default columns."""
+    """Remove a mapping option from every portal and from the default columns."""
     PortalMapping.objects.filter(standard_field=option.key).delete()
     setting = DisplaySetting.objects.first()
     if setting:

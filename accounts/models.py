@@ -34,6 +34,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.USER)
     is_active = models.BooleanField(default=True)
+    # One device at a time: the latest login's token. A session with any other token is
+    # signed out. Empty when nobody is signed in.
+    device_token = models.CharField(max_length=64, blank=True, editable=False)
+    device_ip = models.CharField(max_length=45, blank=True, editable=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name"]
@@ -91,6 +95,7 @@ class LoginOutcome(models.TextChoices):
     SUCCESS = "success", "Signed in"
     FAILED = "failed", "Wrong username or password"
     BLOCKED = "blocked", "Blocked (locked out)"
+    SIGNED_OUT = "signed_out", "Signed Out"
 
 
 class LoginEvent(models.Model):

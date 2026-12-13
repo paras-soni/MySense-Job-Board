@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Search · MySense{% endblock %}
 {% block content %}
+{{ states|json_script:"us-states" }}
 <div class="page-head">
   <div>
     <h1>Search jobs</h1>
@@ -31,32 +32,38 @@
   <div class="filters">
     <label class="field">Job ID (exact; several allowed)
       <input type="text" name="job_id" value="{{ p.job_id_raw }}" placeholder="e.g. 10234, 10235"></label>
-    <label class="field">Job title
-      <input type="text" name="job_title" value="{{ p.text.job_title }}"></label>
-    <label class="field">Specialty
-      <input type="text" name="specialty" value="{{ p.text.specialty }}"></label>
-    <label class="field">Degree
-      <input type="text" name="degree" value="{{ p.text.degree }}"></label>
-    <label class="field">City
-      <input type="text" name="city" value="{{ p.text.city }}"></label>
-    <label class="field">State
-      <input type="text" name="state" value="{{ p.text.state }}"></label>
-    <label class="field">Min bill rate
+    {% if "job_title" in p.labels %}<label class="field">{{ p.labels.job_title }}
+      <input type="text" name="job_title" value="{{ p.text.job_title }}"></label>{% endif %}
+    {% if "specialty" in p.labels %}<label class="field">{{ p.labels.specialty }}
+      <input type="text" name="specialty" value="{{ p.text.specialty }}"></label>{% endif %}
+    {% if "degree" in p.labels %}<label class="field">{{ p.labels.degree }}
+      <input type="text" name="degree" value="{{ p.text.degree }}"></label>{% endif %}
+    {% if "city" in p.labels %}<label class="field">{{ p.labels.city }}
+      <input type="text" name="city" value="{{ p.text.city }}"></label>{% endif %}
+    {% if "state" in p.labels %}<div class="field" data-state-box>
+      <label for="state-input">{{ p.labels.state }}</label>
+      <div class="combo">
+        <input type="text" id="state-input" name="state" value="{{ p.text.state }}" autocomplete="off"
+               role="combobox" aria-expanded="false" aria-controls="state-list" aria-autocomplete="list" placeholder="e.g. CO">
+        <ul id="state-list" class="combo-list" role="listbox" hidden></ul>
+      </div>
+    </div>{% endif %}
+    {% if "bill_rate" in p.labels %}<label class="field">Min {{ p.labels.bill_rate|lower }}
       <input type="text" inputmode="decimal" name="rate_min" value="{{ p.rate_min_raw }}"></label>
-    <label class="field">Max bill rate
-      <input type="text" inputmode="decimal" name="rate_max" value="{{ p.rate_max_raw }}"></label>
+    <label class="field">Max {{ p.labels.bill_rate|lower }}
+      <input type="text" inputmode="decimal" name="rate_max" value="{{ p.rate_max_raw }}"></label>{% endif %}
   </div>
 
   <div class="filter-bar">
     <div class="actions">
-      <details class="dropdown">
-        <summary class="btn secondary">Status{% if p.statuses %} <span class="count">{{ p.statuses|length }}</span>{% endif %}</summary>
+      {% if "status" in p.labels %}<details class="dropdown">
+        <summary class="btn secondary">{{ p.labels.status }}{% if p.statuses %} <span class="count">{{ p.statuses|length }}</span>{% endif %}</summary>
         <div class="menu">
           {% for s in status_options %}
             <label class="check"><input type="checkbox" name="status" value="{{ s.value }}" {% if s.checked %}checked{% endif %}> {{ s.value }}</label>
           {% endfor %}
         </div>
-      </details>
+      </details>{% endif %}
       <details class="dropdown">
         <summary class="btn secondary">Portal{% if p.portals %} <span class="count">{{ p.portals|length }}</span>{% endif %}</summary>
         <div class="menu">

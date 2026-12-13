@@ -211,6 +211,13 @@ select, input[type=date], input[type=number] { width:100%; height:40px; padding:
 .order-row form { margin:0; }
 .order-row .num { width:24px; text-align:center; color:var(--muted); font-size:13px; }
 [data-rows] .num::before { counter-increment:row; content:counter(row); }
+.handle { display:inline-flex; align-items:center; justify-content:center; width:28px; height:32px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--muted); cursor:grab; touch-action:none; }
+.handle:hover { background:var(--bg); color:var(--text); }
+.handle:focus-visible { outline:2px solid var(--accent); }
+.handle svg { width:18px; height:18px; fill:currentColor; pointer-events:none; }
+.order-row.dragging { background:var(--soft); border-color:var(--focusline); box-shadow:var(--shadow); cursor:grabbing; }
+.order-row.dragging .handle { cursor:grabbing; }
+body.dragging-list { user-select:none; }
 .order-row .name { flex:0 1 150px; }
 .order-row .name.grow { flex:1 1 200px; }
 .order-row > input[type=text] { flex:2 1 220px; width:auto; }
@@ -229,3 +236,10 @@ select, input[type=date], input[type=number] { width:100%; height:40px; padding:
   .content { padding:16px; }
   .menu.right { right:auto; left:0; }
 }
+
+/* State suggestions */
+.combo { position:relative; }
+.combo-list { position:absolute; z-index:20; left:0; right:0; top:calc(100% + 4px); margin:0; padding:4px; list-style:none; max-height:240px; overflow:auto; background:var(--card); border:1px solid var(--line); border-radius:10px; box-shadow:var(--shadow); }
+.combo-list li { padding:8px 10px; border-radius:8px; cursor:pointer; font-size:14px; }
+.combo-list li[aria-selected="true"], .combo-list li:hover { background:var(--soft); color:var(--softtext); }
+.combo-list b { font-weight:700; }

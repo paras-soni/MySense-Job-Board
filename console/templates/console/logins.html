@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Login history · MySense{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Login history</h1><p>Successful, failed and blocked sign-ins. The latest 5,000 are kept. Resetting a user's password lifts their lockout.</p></div></div>
+<div class="page-head"><div><h1>Login history</h1><p>Successful, failed and blocked sign-ins. The latest 1,000 are kept. Resetting a user's password lifts their lockout.</p></div></div>
 <form method="get" class="card">
   <div class="filters">
     <label class="field">Email<input type="text" name="email" value="{{ f.email }}"></label>
@@ -17,7 +17,7 @@
       <tbody>
         {% for e in page %}
           <tr><td>{{ e.created_at|date:"d M Y, H:i" }}</td><td>{{ e.email }}</td><td>{{ e.ip|default:"-" }}</td>
-            <td><span class="pill {% if e.outcome == 'success' %}ok{% else %}warn{% endif %}">{{ e.get_outcome_display }}</span></td></tr>
+            <td><span class="pill {% if e.outcome == 'success' %}ok{% elif e.outcome == 'signed_out' %}info{% else %}warn{% endif %}">{{ e.get_outcome_display }}</span></td></tr>
         {% empty %}<tr><td colspan="4" class="muted">No sign-ins yet.</td></tr>
         {% endfor %}
       </tbody>

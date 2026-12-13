@@ -4,24 +4,21 @@
 <div class="page-head medium">
   <div><h1>Statuses</h1><p>These feed the Status filter on Search. Values in uploaded sheets are kept as they are.</p></div>
 </div>
-<form method="post" class="card medium row" novalidate>
+<form method="post" class="medium row" novalidate>
   {% csrf_token %}
   <div class="grow">{% include "console/_field.html" with field=form.value %}</div>
   <button class="btn" type="submit">Add status</button>
 </form>
-<div class="card medium rows">
+<div class="card medium rows" data-rows data-sortable data-reorder-url="{% url 'm_status_reorder' %}">
   {% for s in statuses %}
-    <div class="order-row">
-      <span class="num">{{ forloop.counter }}</span>
+    <div class="order-row" data-row data-id="{{ s.pk }}">
+      {% include "console/_handle.html" %}
+      <span class="num"></span>
       <form method="post" class="grow actions nowrap">{% csrf_token %}
         <input type="hidden" name="pk" value="{{ s.pk }}">
         <input type="text" name="value" value="{{ s.value }}" maxlength="50" required aria-label="Status name">
         <button class="btn small secondary">Rename</button>
       </form>
-      <form method="post" action="{% url 'm_status_move' s.pk 'up' %}">{% csrf_token %}
-        <button class="btn small secondary" aria-label="Move {{ s.value }} up" {% if forloop.first %}disabled{% endif %}>↑</button></form>
-      <form method="post" action="{% url 'm_status_move' s.pk 'down' %}">{% csrf_token %}
-        <button class="btn small secondary" aria-label="Move {{ s.value }} down" {% if forloop.last %}disabled{% endif %}>↓</button></form>
       <button type="button" class="btn small danger secondary"
               data-confirm-url="{% url 'm_status_delete' s.pk %}"
               data-confirm-message="Delete the status “{{ s.value }}” from the list?"

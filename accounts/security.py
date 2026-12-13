@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from .models import LoginEvent, LoginThrottle
 
-HISTORY_LIMIT = 5000  # oldest rows are dropped, so a flood of attempts cannot fill the disk
+HISTORY_LIMIT = 1000  # oldest rows are dropped, so a flood of attempts cannot fill the disk
 
 
 def client_ip(request):

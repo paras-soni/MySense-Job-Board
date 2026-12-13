@@ -123,8 +123,6 @@
       if (!button) return;
       var row = button.closest("[data-row]");
       if (button.hasAttribute("data-remove")) row.remove();
-      if (button.hasAttribute("data-up") && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
-      if (button.hasAttribute("data-down") && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
       if (button.isConnected) button.focus();
       refresh();
     });
@@ -192,4 +190,128 @@
   document.getElementById("confirm-cancel").addEventListener("click", function () { dlg.close(); });
   // Prevent double submission.
   form.addEventListener("submit", function () { ok.disabled = true; });
+})();
+
+// Drag to reorder: grab the handle with a mouse or finger, or focus it and press the up or down arrow.
+(function () {
+  document.querySelectorAll("[data-sortable]").forEach(function (list) {
+    var url = list.dataset.reorderUrl;
+    var csrf = document.querySelector("#confirm-form [name=csrfmiddlewaretoken], [name=csrfmiddlewaretoken]");
+    var before;
+    function ids() {
+      return Array.prototype.map.call(list.querySelectorAll(":scope > [data-id]"), function (r) { return r.dataset.id; });
+    }
+    function save() {
+      var now = ids();
+      if (!url || now.join() === before.join()) return;
+      var body = new URLSearchParams();
+      now.forEach(function (id) { body.append("order", id); });
+      fetch(url, { method: "POST", body: body, headers: { "X-CSRFToken": csrf ? csrf.value : "" } })
+        .then(function (r) { if (!r.ok) location.reload(); })
+        .catch(function () { location.reload(); });
+    }
+    list.addEventListener("pointerdown", function (e) {
+      var handle = e.target.closest("[data-handle]");
+      var row = handle && handle.closest("[data-row]");
+      if (!row || (e.button !== undefined && e.button !== 0)) return;
+      e.preventDefault();
+      before = ids();
+      row.classList.add("dragging");
+      document.body.classList.add("dragging-list");
+      // Listen on the document: moving the row in the page would drop a capture on the handle.
+      function move(ev) {
+        var rows = Array.prototype.filter.call(list.children, function (c) { return c !== row && c.hasAttribute("data-row"); });
+        var target = null;
+        for (var i = 0; i < rows.length; i++) {
+          var box = rows[i].getBoundingClientRect();
+          if (ev.clientY < box.top + box.height / 2) { target = rows[i]; break; }
+        }
+        if (target !== row.nextElementSibling) list.insertBefore(row, target);
+      }
+      function done() {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", done);
+        document.removeEventListener("pointercancel", done);
+        row.classList.remove("dragging");
+        document.body.classList.remove("dragging-list");
+        save();
+      }
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", done);
+      document.addEventListener("pointercancel", done);
+    });
+    list.addEventListener("keydown", function (e) {
+      var handle = e.target.closest("[data-handle]");
+      if (!handle || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+      var row = handle.closest("[data-row]");
+      before = ids();
+      e.preventDefault();
+      if (e.key === "ArrowUp" && row.previousElementSibling) list.insertBefore(row, row.previousElementSibling);
+      if (e.key === "ArrowDown" && row.nextElementSibling) list.insertBefore(row.nextElementSibling, row);
+      handle.focus();
+      save();
+    });
+  });
+})();
+
+// State filter: suggestions start with the two-letter code ("co" gives "CO - Colorado").
+(function () {
+  var box = document.querySelector("[data-state-box]");
+  var data = document.getElementById("us-states");
+  if (!box || !data) return;
+  var states = JSON.parse(data.textContent);
+  var input = box.querySelector("input");
+  var list = box.querySelector("ul");
+  var shown = [], active = -1;
+
+  function matches(text) {
+    var t = text.trim().toLowerCase();
+    if (!t) return [];
+    var byCode = [], byName = [], inside = [];
+    states.forEach(function (s) {
+      var code = s.abbr.toLowerCase(), name = s.name.toLowerCase();
+      if (code.indexOf(t) === 0) byCode.push(s);
+      else if (name.indexOf(t) === 0) byName.push(s);
+      else if (t.length > 2 && name.indexOf(t) > 0) inside.push(s);
+    });
+    return byCode.concat(byName, inside);
+  }
+  function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; }
+  function highlight(i) {
+    Array.prototype.forEach.call(list.children, function (li, n) {
+      li.setAttribute("aria-selected", n === i ? "true" : "false");
+      if (n === i) li.scrollIntoView({ block: "nearest" });
+    });
+    active = i;
+  }
+  function choose(s) { input.value = s.abbr + " - " + s.name; close(); }
+  function open() {
+    shown = matches(input.value);
+    list.textContent = "";
+    if (!shown.length) return close();
+    shown.forEach(function (s, n) {
+      var li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      var code = document.createElement("b");
+      code.textContent = s.abbr;
+      li.appendChild(code);
+      li.appendChild(document.createTextNode(" - " + s.name));
+      li.addEventListener("mousedown", function (e) { e.preventDefault(); choose(s); });
+      list.appendChild(li);
+    });
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    highlight(0);
+  }
+  input.addEventListener("input", open);
+  input.addEventListener("blur", close);
+  input.addEventListener("keydown", function (e) {
+    if (list.hidden) { if (e.key === "ArrowDown") open(); return; }
+    if (e.key === "ArrowDown") { e.preventDefault(); highlight(Math.min(active + 1, shown.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); highlight(Math.max(active - 1, 0)); }
+    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); choose(shown[active]); }
+    else if (e.key === "Escape") { e.preventDefault(); close(); }
+    else if (e.key === "Tab" && active >= 0) { choose(shown[active]); }
+  });
 })();

@@ -474,3 +474,42 @@ class DisplaySettingAdminTests(TestCase):
         self.client.login(username="u@x.com", password="userpass123")
         r = self.client.get(f"/admin/jobsearch/displaysetting/{self.obj.pk}/change/")
         self.assertEqual(r.status_code, 302)
+
+
+class StateFilterTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from accounts.models import User
+        from portals.models import Portal
+        cls.user = User.objects.create_user("s@example.com", "pw-pw-pw-pw-1", name="S")
+        cls.portal = Portal.objects.create(name="P", is_active=True)
+        from sheets.models import Sheet
+        cls.sheet = Sheet.objects.create(portal=cls.portal, uploaded_by=cls.user, original_filename="f.xlsx", job_count=4)
+        for i, state in enumerate(["CO", "Colorado", "co", "CA"]):
+            Job.objects.create(sheet=cls.sheet, portal=cls.portal, job_id=str(i), state=state)
+
+    def ids(self, **params):
+        self.client.force_login(self.user)
+        r = self.client.get(reverse("search"), params)
+        return sorted(j.job_id for j in r.context["page"])
+
+    def test_abbreviation_name_and_suggestion_text_find_both_spellings(self):
+        for text in ("CO", "co", "Colorado", "colorado", "CO - Colorado"):
+            self.assertEqual(self.ids(state=text), ["0", "1", "2"], text)
+
+    def test_other_text_still_matches_part_of_the_value(self):
+        self.assertEqual(self.ids(state="olo"), ["1"])
+        self.assertEqual(self.ids(state="C"), ["0", "1", "2", "3"])
+
+    def test_page_ships_the_state_list(self):
+        self.client.force_login(self.user)
+        r = self.client.get(reverse("search"))
+        self.assertContains(r, "us-states")
+        self.assertEqual(len(r.context["states"]), 51)
+
+    def test_spellings_helper(self):
+        from .states import spellings
+        self.assertEqual(spellings("az - arizona"), ("AZ", "Arizona"))
+        self.assertEqual(spellings("New York"), ("NY", "New York"))
+        self.assertIsNone(spellings("XX"))
+        self.assertIsNone(spellings("AZ - Florida"))

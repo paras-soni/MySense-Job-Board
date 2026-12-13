@@ -115,22 +115,50 @@ class MappingOptionTests(Base):
         option = self.add_option()
         self.assertFalse(option.is_builtin)
         self.assertIn(option.key, DisplaySetting.objects.get().default_fields)
-        self.client.post(reverse("m_mapping_move", args=[option.pk, "up"]))
-        self.assertEqual(list(MappingOption.objects.values_list("key", flat=True))[-2:],
-                         [option.key, "status"])
+        order = list(MappingOption.objects.values_list("pk", flat=True))
+        order.insert(len(order) - 2, order.pop())  # drag the new option up two places
+        r = self.client.post(reverse("m_mapping_reorder"), {"order": order})
+        self.assertEqual(r.status_code, 204)
+        self.assertEqual(list(MappingOption.objects.values_list("pk", flat=True)), order)
+        stale = self.client.post(reverse("m_mapping_reorder"), {"order": order[:-1]})
+        self.assertEqual(stale.status_code, 409)
         self.save_portal(["job_id", option.key], ["ID", "Shift"])
         self.client.post(reverse("m_mapping_delete", args=[option.pk]))
         self.assertFalse(MappingOption.objects.filter(pk=option.pk).exists())
         self.assertEqual(Portal.objects.get().mappings.count(), 1)
         self.assertNotIn(option.key, DisplaySetting.objects.get().default_fields)
 
-    def test_builtin_cannot_be_deleted_and_names_are_unique(self):
-        builtin = MappingOption.objects.get(key="city")
+    def test_only_job_id_cannot_be_deleted_and_names_are_unique(self):
+        job_id = MappingOption.objects.get(key="job_id")
         self.assertEqual(
-            self.client.post(reverse("m_mapping_delete", args=[builtin.pk])).status_code, 404)
+            self.client.post(reverse("m_mapping_delete", args=[job_id.pk])).status_code, 404)
         for taken in ["city", "Portal", "JOB ID"]:
             r = self.client.post(reverse("m_mapping"), {"label": taken})
             self.assertContains(r, "already exists")
+
+    def test_builtin_can_be_renamed_and_deleted(self):
+        self.save_portal(["job_id", "city"], ["ID", "City"])
+        city = MappingOption.objects.get(key="city")
+        self.client.post(reverse("m_mapping_rename", args=[city.pk]), {"label": "Town"})
+        r = self.client.get(reverse("search"))
+        self.assertContains(r, "Town")
+        self.assertEqual(r.context["p"].labels["city"], "Town")
+        clash = self.client.post(reverse("m_mapping_rename", args=[city.pk]), {"label": "job id"}, follow=True)
+        self.assertContains(clash, "already exists")
+        self.client.post(reverse("m_mapping_delete", args=[city.pk]))
+        self.assertEqual(Portal.objects.get().mappings.count(), 1)
+        r = self.client.get(reverse("search"), {"city": "Indore"})
+        self.assertNotIn("city", r.context["p"].labels)
+        self.assertNotContains(r, 'name="city"')
+        self.assertNotIn("city", DisplaySetting.objects.get().default_fields)
+        # the name can be used again, as a new option
+        self.assertEqual(self.client.post(reverse("m_mapping"), {"label": "City"}).status_code, 302)
+
+    def test_page_has_no_capsules_or_arrows(self):
+        r = self.client.get(reverse("m_mapping"))
+        for text in ("Built-in", "Added by you", "↑", "↓"):
+            self.assertNotContains(r, text)
+        self.assertContains(r, "data-handle")
 
     def test_custom_option_reaches_preview_search_sort_and_export(self):
         # The user has already chosen their columns before the option exists.
@@ -160,9 +188,11 @@ class StatusAndSystemTests(Base):
         self.client.post(reverse("m_statuses"), {"value": "Draft"})
         draft = Status.objects.get(value="Draft")
         self.client.post(reverse("m_statuses"), {"pk": draft.pk, "value": "Drafted"})
-        self.client.post(reverse("m_status_move", args=[draft.pk, "up"]))
-        self.assertEqual(list(Status.objects.values_list("value", flat=True))[-2:],
-                         ["Drafted", "Pending"])
+        order = list(Status.objects.values_list("pk", flat=True))
+        order.insert(len(order) - 2, order.pop())
+        self.assertEqual(self.client.post(reverse("m_status_reorder"), {"order": order}).status_code, 204)
+        self.assertEqual(list(Status.objects.values_list("pk", flat=True)), order)
+        self.assertNotContains(self.client.get(reverse("m_statuses")), "↑")
         self.client.post(reverse("m_status_delete", args=[draft.pk]))
         self.assertEqual(Status.objects.count(), 5)
 

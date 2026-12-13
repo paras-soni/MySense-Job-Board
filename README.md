@@ -103,16 +103,17 @@ then **Reload** on the Web tab.
 
 ## Login security
 - 5 wrong passwords for an email from one network address lock it for 15 minutes; the page shows the attempts left. 20 wrong passwords from one address (any email) block that address.
+- One device at a time: logging in on a second device signs out the first, which sees a message on its next click. Closing the browser without logging out never blocks a user.
 - Logout after 2 hours idle, 12 hours at most, or on closing the browser.
 - New and reset passwords need 12+ characters, not common, not all numbers, not similar to the name or email. Existing passwords keep working until reset.
-- Admins see every sign-in attempt under **System > Login history**. Resetting a password lifts that user's lockout.
+- Admins see sign-ins, failed and blocked attempts, and sign-outs under **System > Login history** (latest 1,000 kept). Resetting a password lifts that user's lockout.
 - If the only admin is locked out: wait 15 minutes, or run `python manage.py unlock their@email` on the server.
 - Online, the old `/admin/` pages are switched off.
 
 ## Admin setup (Manage pages)
 Admins see three categories in the sidebar: **General** (Overview, Users), **Portals** (Portals, Portal Mapping, Statuses) and **System** (Default columns, Activity log, Login history). On the local network the old Django admin is still at `/admin/` as a backup.
 
-- **Portal Mapping:** the mapping options portals can use. Add your own (it becomes a Search and export column) and reorder them.
+- **Portal Mapping:** the mapping options portals can use. Add your own (it becomes a Search and export column), drag to reorder, rename or delete. Job ID cannot be deleted. Deleting an option removes it from every portal, Search and exports; its name can be added again later.
 - **Add all mappings** on a portal fills every option in that order; reorder, edit headings or remove rows before saving.
 
 1. **Portals:** add a portal, use **Add all mappings** (or keep only the rows you need) and match each heading to the portal's sheet. A portal can only be active if a column is mapped to Job ID; otherwise it saves as inactive. Portals are deactivated, not deleted. Mapping changes apply to the next upload.
@@ -128,7 +129,7 @@ Admins see three categories in the sidebar: **General** (Overview, Users), **Por
 
 ## Search & export (everyone)
 - **Search** in the top menu searches the current sheets of all *active* portals together (deactivating a portal hides its jobs from search).
-- Filters (combined with AND): job ID (**exact**; paste several separated by commas or spaces), job title, specialty, degree, city, state (case-insensitive "contains"), bill rate min/max, status and portal (multi-select, case-insensitive).
+- Filters (combined with AND): job ID (**exact**; paste several separated by commas or spaces), job title, specialty, degree, city (case-insensitive "contains"), state (type a code such as `co` and pick **CO - Colorado**; it finds sheets that write either `CO` or `Colorado`), bill rate min/max, status and portal (multi-select, case-insensitive).
 - **Fields to show:** tick the columns you want. Your choice is remembered for your browser session; otherwise the admin default is used.
 - **Show extra columns** (off by default) adds the unmapped columns from the uploaded sheets after the chosen fields. Portals without a given column show `-`.
 - Click a column heading to sort (job IDs sort numerically; empty bill rates always last). 50 rows per page.

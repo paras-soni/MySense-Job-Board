@@ -1,17 +1,22 @@
 """Server-side session timeouts and security headers."""
+import secrets
 import time
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import logout
-from django.contrib.auth.signals import user_logged_in
+from django.contrib.auth.signals import user_logged_in, user_logged_out
 from django.contrib.auth.views import redirect_to_login
 from django.dispatch import receiver
 from django.http import HttpResponse
 from django.urls import reverse
 
+from . import security
+from .models import LoginOutcome, User
+
 STARTED = "session_started"
 SEEN = "session_seen"
+TOKEN = "device_token"
 TOUCH_EVERY = 60  # seconds; avoids a database write on every click
 
 CSP = "; ".join([
@@ -27,8 +32,28 @@ CSP = "; ".join([
 
 
 @receiver(user_logged_in)
-def _start_clock(sender, request, user, **kwargs):
+def _start_session(sender, request, user, **kwargs):
     request.session[STARTED] = request.session[SEEN] = time.time()
+    # One device at a time: this login replaces any other device's session.
+    old = User.objects.filter(pk=user.pk).values("device_token", "device_ip", "email").first()
+    if old and old["device_token"]:
+        security.record(old["email"], old["device_ip"], LoginOutcome.SIGNED_OUT)
+    token = secrets.token_urlsafe(24)
+    ip = security.client_ip(request)
+    User.objects.filter(pk=user.pk).update(device_token=token, device_ip=ip)
+    request.session[TOKEN] = token
+
+
+@receiver(user_logged_out)
+def _end_session(sender, request, user, **kwargs):
+    # Runs before the session is flushed. Only the device that is current is recorded and
+    # frees the slot; a device that was already replaced was recorded at the new login.
+    if user is None or not request.session.get(TOKEN):
+        return
+    cleared = User.objects.filter(pk=user.pk, device_token=request.session[TOKEN]).update(
+        device_token="", device_ip="")
+    if cleared:
+        security.record(user.email, security.client_ip(request), LoginOutcome.SIGNED_OUT)
 
 
 class SessionTimeoutMiddleware:
@@ -41,6 +66,13 @@ class SessionTimeoutMiddleware:
         if not request.user.is_authenticated:
             return self.get_response(request)
         now = time.time()
+        if (request.session.get(TOKEN) or "") != request.user.device_token:
+            # Another device logged in since.
+            logout(request)
+            if request.path == reverse("session_check"):
+                return HttpResponse(status=401)
+            messages.warning(request, "You were signed out because your account was used on another device.")
+            return redirect_to_login(request.get_full_path() if request.method == "GET" else "/")
         is_poll = request.path == reverse("session_check")
         seen = request.session.get(SEEN, 0)  # sessions from before this version end here
         if (now - seen > settings.SESSION_IDLE_SECONDS

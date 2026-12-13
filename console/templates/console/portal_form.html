@@ -15,14 +15,14 @@
 
   <div class="card stack" data-mappings>
     <div class="page-head">
-      <div><h2>Column mappings</h2><p>Change a heading to match the portal's sheet. Use the arrows to reorder.</p></div>
+      <div><h2>Column mappings</h2><p>Change a heading to match the portal's sheet. Drag to reorder.</p></div>
       <div class="actions">
         <button type="button" class="btn secondary" data-clear>Clear</button>
         <button type="button" class="btn" data-add-all>Add all mappings</button>
       </div>
     </div>
     <div class="empty" data-empty {% if rows %}hidden{% endif %}>No mappings yet. “Add all mappings” fills them in one click.</div>
-    <div class="rows" data-rows>
+    <div class="rows" data-rows data-sortable>
       {% for row in rows %}{% include "console/_mapping_row.html" %}{% endfor %}
     </div>
     <template data-row-template>{% include "console/_mapping_row.html" with row=None %}</template>

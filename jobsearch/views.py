@@ -12,6 +12,7 @@ from openpyxl.cell import WriteOnlyCell
 
 from jobsheets.ui import status_pill
 from . import queries as q
+from .states import STATES
 
 PAGE_SIZE = 50
 
@@ -22,10 +23,6 @@ def _filtered(request):
     return p, qs
 
 
-TEXT_LABELS = {"job_title": "Job title", "specialty": "Specialty", "degree": "Degree",
-               "city": "City", "state": "State"}
-
-
 def _chips(p, portals):
     """One removable chip per active filter; its link is the same search without that filter."""
     found = []
@@ -33,7 +30,7 @@ def _chips(p, portals):
         found.append((f"Job ID: {p.job_id_raw}", replace(p, job_id_raw="")))
     for key, value in p.text.items():
         if value:
-            found.append((f"{TEXT_LABELS[key]}: {value}", replace(p, text={**p.text, key: ""})))
+            found.append((f"{p.labels[key]}: {value}", replace(p, text={**p.text, key: ""})))
     if p.rate_min_raw:
         found.append((f"Min rate: {p.rate_min_raw}", replace(p, rate_min_raw="")))
     if p.rate_max_raw:
@@ -84,6 +81,7 @@ def search(request):
         "rows": rows,
         "table": table,
         "base_qs": q.build_qs(p),
+        "states": [{"abbr": a, "name": n} for a, n in STATES],
         "chips": _chips(p, portals),
         "portal_options": [
             {**o, "checked": o["id"] in p.portals} for o in portals

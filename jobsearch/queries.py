@@ -12,6 +12,7 @@ from portals.models import MappingOption, Portal, Status
 from sheets.models import Job
 from sheets.parser import format_rate
 from .models import FIELD_KEYS, FIELD_LABELS, DisplaySetting
+from .states import spellings
 
 TEXT_FILTERS = ["job_title", "specialty", "degree", "city", "state"]
 SESSION_KEY = "search_fields"
@@ -40,7 +41,11 @@ class Params:
 
 def field_labels():
     """{key: label} of every result column: the standard ones, then admin-added options."""
-    labels = dict(FIELD_LABELS)
+    options = dict(MappingOption.objects.values_list("key", "label"))
+    labels = {"portal": FIELD_LABELS["portal"]}
+    for key in FIELD_KEYS:  # built-ins keep their usual order; a deleted one disappears
+        if key in options:
+            labels[key] = options[key]
     for key, label in MappingOption.objects.filter(is_builtin=False).values_list("key", "label"):
         labels[key] = label
     return labels
@@ -75,7 +80,9 @@ def _parse_rate(raw, label, errors):
 def parse_params(request):
     g = request.GET
     p = Params()
-    p.text = {f: g.get(f, "").strip() for f in TEXT_FILTERS}
+    p.labels = labels = field_labels()
+    # A filter for a column the admin deleted is ignored.
+    p.text = {f: g.get(f, "").strip() if f in labels else "" for f in TEXT_FILTERS}
 
     p.job_id_raw = g.get("job_id", "").strip()
     p.job_ids = [x for x in re.split(r"[\s,;]+", p.job_id_raw) if x]
@@ -83,10 +90,12 @@ def parse_params(request):
     p.rate_min, p.rate_min_raw = _parse_rate(g.get("rate_min"), "Min bill rate", p.errors)
     p.rate_max, p.rate_max_raw = _parse_rate(g.get("rate_max"), "Max bill rate", p.errors)
 
-    p.statuses = [s.strip() for s in g.getlist("status") if s.strip()]
+    if "bill_rate" not in labels:
+        p.rate_min = p.rate_max = None
+        p.rate_min_raw = p.rate_max_raw = ""
+    p.statuses = [s.strip() for s in g.getlist("status") if s.strip()] if "status" in labels else []
     p.portals = [int(x) for x in g.getlist("portal") if x.isdigit()]
 
-    p.labels = labels = field_labels()
     chosen = _clean_fields(g.getlist("fields"), labels)
     if chosen:
         request.session[SESSION_KEY] = chosen
@@ -112,7 +121,12 @@ def parse_params(request):
 def apply_filters(p):
     qs = Job.objects.filter(portal__is_active=True)
     for f in TEXT_FILTERS:
-        if p.text[f]:
+        if not p.text[f]:
+            continue
+        both = spellings(p.text[f]) if f == "state" else None
+        if both:  # CO, Colorado or "CO - Colorado" all find both ways of writing the state
+            qs = qs.filter(Q(state__iexact=both[0]) | Q(state__iexact=both[1]))
+        else:
             qs = qs.filter(**{f"{f}__icontains": p.text[f]})
     if p.job_ids:
         qs = qs.filter(job_id__in=p.job_ids)  # exact match, one or several IDs

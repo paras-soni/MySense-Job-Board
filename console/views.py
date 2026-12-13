@@ -1,3 +1,4 @@
+from collections import defaultdict
 from functools import wraps
 
 from django.contrib import messages
@@ -8,7 +9,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, Max, Q, Sum
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
 from django.utils.http import urlencode
@@ -18,7 +19,7 @@ from accounts import security
 from accounts.models import LoginEvent, LoginOutcome, Role, User
 from jobsearch.models import DisplaySetting
 from jobsearch.queries import default_fields
-from portals.models import MappingOption, Portal, Status
+from portals.models import MappingOption, Portal, PortalMapping, StandardField, Status
 from sheets.models import Action, ActivityLog, Sheet
 from . import forms
 
@@ -153,18 +154,20 @@ def portal_edit(request, pk=None):
 # Ordered lists (mapping options and statuses) ---------------------------
 
 @transaction.atomic
-def _move(model, attr, pk, direction):
-    """Swap an item with its neighbour and renumber the whole list."""
-    items = list(model.objects.all())
-    index = next((i for i, item in enumerate(items) if item.pk == pk), None)
-    if index is None or direction not in ("up", "down"):
-        raise Http404
-    other = index + (-1 if direction == "up" else 1)
-    if 0 <= other < len(items):
-        items[index], items[other] = items[other], items[index]
-    for position, item in enumerate(items, start=1):
-        setattr(item, attr, position)
-    model.objects.bulk_update(items, [attr])
+def _reorder(model, attr, pks):
+    """Save a dragged order. `pks` must be exactly the items that exist now."""
+    items = {item.pk: item for item in model.objects.all()}
+    if len(pks) != len(items) or set(pks) != set(items):
+        return False  # the list changed in another tab; the page reloads
+    for position, pk in enumerate(pks, start=1):
+        setattr(items[pk], attr, position)
+    model.objects.bulk_update(items.values(), [attr])
+    return True
+
+
+def _reorder_response(request, model, attr):
+    pks = [int(x) for x in request.POST.getlist("order") if x.isdigit()]
+    return HttpResponse(status=204 if _reorder(model, attr, pks) else 409)
 
 
 @admin_page("mapping")
@@ -174,22 +177,40 @@ def mapping_options(request):
         option = form.save()
         messages.success(request, f"Added the mapping option {option.label}.")
         return redirect("m_mapping")
-    return render(request, "console/mapping_options.html", {
-        "form": form, "options": MappingOption.objects.all(),
-    })
+    used = defaultdict(list)
+    for key, name in (PortalMapping.objects.order_by("portal__name")
+                      .values_list("standard_field", "portal__name")):
+        used[key].append(name)
+    options = [{"obj": o, "portals": used.get(o.key, [])} for o in MappingOption.objects.all()]
+    return render(request, "console/mapping_options.html", {"form": form, "options": options})
 
 
 @require_POST
 @admin_page("mapping")
-def mapping_move(request, pk, direction):
-    _move(MappingOption, "position", pk, direction)
+def mapping_reorder(request):
+    return _reorder_response(request, MappingOption, "position")
+
+
+@require_POST
+@admin_page("mapping")
+def mapping_rename(request, pk):
+    option = get_object_or_404(MappingOption, pk=pk)
+    form = forms.MappingRenameForm(request.POST, option=option)
+    if form.is_valid():
+        option.label = form.cleaned_data["label"]
+        option.save(update_fields=["label"])
+        messages.success(request, f"Renamed to {option.label}.")
+    else:
+        messages.error(request, " ".join(form.errors.get("label", [])))
     return redirect("m_mapping")
 
 
 @require_POST
 @admin_page("mapping")
 def mapping_delete(request, pk):
-    option = get_object_or_404(MappingOption, pk=pk, is_builtin=False)
+    option = get_object_or_404(MappingOption, pk=pk)
+    if option.key == StandardField.JOB_ID:  # every portal needs it
+        raise Http404
     label = option.label
     forms.delete_option(option)
     messages.success(request, f"Deleted the mapping option {label}.")
@@ -222,9 +243,8 @@ def statuses(request):
 
 @require_POST
 @admin_page("statuses")
-def status_move(request, pk, direction):
-    _move(Status, "sort_order", pk, direction)
-    return redirect("m_statuses")
+def status_reorder(request):
+    return _reorder_response(request, Status, "sort_order")
 
 
 @require_POST

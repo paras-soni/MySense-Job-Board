@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import LoginThrottle, Role, User
+from .models import LoginEvent, LoginThrottle, Role, User
 
 
 class AccountTests(TestCase):
@@ -177,6 +177,59 @@ class LoginSecurityTests(TestCase):
         self.assertEqual(self.client.session["session_seen"], before)
         self._age(seen=3601)
         self.assertEqual(self.client.get(reverse("session_check")).status_code, 401)
+
+    def test_login_on_a_second_device_signs_out_the_first(self):
+        first, second = self.client_class(), self.client_class()
+        for c in (first, second):
+            c.post(reverse("login"), {"username": "u@example.com", "password": self.PASSWORD})
+        self.assertEqual(second.get(reverse("home")).status_code, 200)
+        r = first.get(reverse("home"))
+        self.assertIn(reverse("login"), r["Location"])
+        self.assertContains(first.get(reverse("login")), "used on another device")
+        self.assertEqual(first.get(reverse("session_check")).status_code, 401)
+        self.assertEqual(second.get(reverse("session_check")).status_code, 204)
+        self.assertEqual(LoginEvent.objects.filter(outcome="signed_out").count(), 1)
+        self.assertEqual(LoginEvent.objects.filter(outcome="success").count(), 2)
+
+    def test_logout_is_recorded_once_and_frees_the_slot(self):
+        first = self.client_class()
+        first.post(reverse("login"), {"username": "u@example.com", "password": self.PASSWORD})
+        first.post(reverse("logout"))
+        self.assertEqual(LoginEvent.objects.filter(outcome="signed_out").count(), 1)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.device_token, "")
+        # a new login after a clean logout does not log a second sign-out
+        first.post(reverse("login"), {"username": "u@example.com", "password": self.PASSWORD})
+        self.assertEqual(LoginEvent.objects.filter(outcome="signed_out").count(), 1)
+
+    def test_replaced_device_logging_out_changes_nothing(self):
+        first, second = self.client_class(), self.client_class()
+        for c in (first, second):
+            c.post(reverse("login"), {"username": "u@example.com", "password": self.PASSWORD})
+        first.post(reverse("logout"))
+        self.assertEqual(second.get(reverse("home")).status_code, 200)
+        self.assertEqual(LoginEvent.objects.filter(outcome="signed_out").count(), 1)
+
+    def test_idle_timeout_is_recorded_as_signed_out(self):
+        self.client.post(reverse("login"), {"username": "u@example.com", "password": self.PASSWORD})
+        self._age(seen=2 * 3600 + 1)
+        self.client.get(reverse("home"))
+        self.assertEqual(LoginEvent.objects.filter(outcome="signed_out").count(), 1)
+
+    def test_own_password_reset_keeps_the_session(self):
+        self.client.post(reverse("login"), {"username": "boss@example.com", "password": self.PASSWORD})
+        url = reverse("m_user_edit", args=[self.admin.pk])
+        self.client.post(url, {"action": "password", "new_password1": "Another-Pass-88",
+                               "new_password2": "Another-Pass-88"})
+        self.assertEqual(self.client.get(reverse("home")).status_code, 200)
+
+    def test_history_keeps_only_the_latest_1000(self):
+        from . import security
+        for i in range(1005):
+            security.record(f"a{i}@example.com", "", "failed")
+        self.assertEqual(LoginEvent.objects.count(), 1000)
+        self.assertTrue(LoginEvent.objects.filter(email="a1004@example.com").exists())
+        self.assertFalse(LoginEvent.objects.filter(email="a4@example.com").exists())
 
     def test_maximum_session_length(self):
         self.client.force_login(self.user)
