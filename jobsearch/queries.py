@@ -12,7 +12,7 @@ from portals.models import MappingOption, Portal, Status
 from sheets.models import Job
 from sheets.parser import format_rate
 from .models import FIELD_KEYS, FIELD_LABELS, DisplaySetting
-from .states import spellings
+from .states import spellings, split_states
 
 TEXT_FILTERS = ["job_title", "specialty", "degree", "city", "state"]
 SESSION_KEY = "search_fields"
@@ -83,6 +83,8 @@ def parse_params(request):
     p.labels = labels = field_labels()
     # A filter for a column the admin deleted is ignored.
     p.text = {f: g.get(f, "").strip() if f in labels else "" for f in TEXT_FILTERS}
+    # State takes several values (comma-separated, or the field repeated).
+    p.text["state"] = ", ".join(split_states(",".join(g.getlist("state")))) if "state" in labels else ""
 
     p.job_id_raw = g.get("job_id", "").strip()
     p.job_ids = [x for x in re.split(r"[\s,;]+", p.job_id_raw) if x]
@@ -123,9 +125,17 @@ def apply_filters(p):
     for f in TEXT_FILTERS:
         if not p.text[f]:
             continue
-        both = spellings(p.text[f]) if f == "state" else None
-        if both:  # CO, Colorado or "CO - Colorado" all find both ways of writing the state
-            qs = qs.filter(Q(state__iexact=both[0]) | Q(state__iexact=both[1]))
+        if f == "state":
+            # Any of the listed states. CO, Colorado or "CO - Colorado" all find both ways of
+            # writing a state; text that is not a state still matches as a fragment.
+            match = Q()
+            for entry in split_states(p.text[f]):
+                both = spellings(entry)
+                if both:
+                    match |= Q(state__iexact=both[0]) | Q(state__iexact=both[1])
+                else:
+                    match |= Q(state__icontains=entry)
+            qs = qs.filter(match)
         else:
             qs = qs.filter(**{f"{f}__icontains": p.text[f]})
     if p.job_ids:

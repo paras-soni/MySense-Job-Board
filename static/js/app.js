@@ -254,21 +254,62 @@
   });
 })();
 
-// State filter: suggestions start with the two-letter code ("co" gives "CO - Colorado").
+// State filter: pick one or more states. Suggestions start with the two-letter code
+// ("co" gives "CO - Colorado"); each pick becomes a removable tag.
 (function () {
   var box = document.querySelector("[data-state-box]");
   var data = document.getElementById("us-states");
   if (!box || !data) return;
   var states = JSON.parse(data.textContent);
-  var input = box.querySelector("input");
+  var tagbox = box.querySelector("[data-tagbox]");
+  var input = tagbox.querySelector("input");
+  var hidden = box.querySelector("input[type=hidden]");
   var list = box.querySelector("ul");
   var shown = [], active = -1;
 
+  function values() {
+    return Array.prototype.map.call(tagbox.querySelectorAll(".tag"), function (t) { return t.dataset.value; });
+  }
+  function sync() {
+    hidden.value = values().join(", ");
+    input.placeholder = values().length ? "Add another" : "e.g. CO, Texas";
+  }
+  function addTag(value) {
+    value = value.trim();
+    if (!value || values().some(function (v) { return v.toLowerCase() === value.toLowerCase(); })) return;
+    var tag = document.createElement("span");
+    tag.className = "tag";
+    tag.dataset.value = value;
+    tag.appendChild(document.createTextNode(value));
+    var x = document.createElement("button");
+    x.type = "button";
+    x.setAttribute("aria-label", "Remove " + value);
+    x.textContent = "×";
+    tag.appendChild(x);
+    tagbox.insertBefore(tag, input);
+    sync();
+  }
+  tagbox.addEventListener("click", function (e) {
+    var x = e.target.closest(".tag button");
+    if (x) { x.parentNode.remove(); sync(); input.focus(); }
+    else if (e.target === tagbox) input.focus();
+  });
+  // Every spelling of a state: used so "colorado" or "co" becomes "CO - Colorado".
+  function toState(text) {
+    var t = text.trim().toLowerCase();
+    for (var i = 0; i < states.length; i++) {
+      var s = states[i];
+      if (t === s.abbr.toLowerCase() || t === s.name.toLowerCase() || t === (s.abbr + " - " + s.name).toLowerCase()) return s.abbr + " - " + s.name;
+    }
+    return text.trim();
+  }
   function matches(text) {
     var t = text.trim().toLowerCase();
     if (!t) return [];
+    var taken = values().map(function (v) { return v.toLowerCase(); });
     var byCode = [], byName = [], inside = [];
     states.forEach(function (s) {
+      if (taken.indexOf((s.abbr + " - " + s.name).toLowerCase()) >= 0) return;
       var code = s.abbr.toLowerCase(), name = s.name.toLowerCase();
       if (code.indexOf(t) === 0) byCode.push(s);
       else if (name.indexOf(t) === 0) byName.push(s);
@@ -284,12 +325,12 @@
     });
     active = i;
   }
-  function choose(s) { input.value = s.abbr + " - " + s.name; close(); }
+  function choose(s) { addTag(s.abbr + " - " + s.name); input.value = ""; close(); }
   function open() {
     shown = matches(input.value);
     list.textContent = "";
     if (!shown.length) return close();
-    shown.forEach(function (s, n) {
+    shown.forEach(function (s) {
       var li = document.createElement("li");
       li.setAttribute("role", "option");
       li.setAttribute("aria-selected", "false");
@@ -304,6 +345,110 @@
     input.setAttribute("aria-expanded", "true");
     highlight(0);
   }
+  function commitTyped() {
+    input.value.split(",").forEach(function (part) { if (part.trim()) addTag(toState(part)); });
+    input.value = "";
+  }
+  input.addEventListener("input", function () {
+    if (input.value.indexOf(",") >= 0) { commitTyped(); close(); return; }
+    open();
+  });
+  input.addEventListener("blur", close);
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Backspace" && !input.value) {
+      var tags = tagbox.querySelectorAll(".tag");
+      if (tags.length) { tags[tags.length - 1].remove(); sync(); }
+      return;
+    }
+    if (list.hidden) { if (e.key === "ArrowDown") open(); return; }
+    if (e.key === "ArrowDown") { e.preventDefault(); highlight(Math.min(active + 1, shown.length - 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); highlight(Math.max(active - 1, 0)); }
+    else if (e.key === "Enter" && active >= 0) { e.preventDefault(); choose(shown[active]); }
+    else if (e.key === "Escape") { e.preventDefault(); close(); }
+    else if (e.key === "Tab" && active >= 0) { choose(shown[active]); }
+  });
+  // Text left in the box when the form is sent still counts.
+  var form = input.form;
+  if (form) form.addEventListener("submit", function () { commitTyped(); });
+})();
+
+// Clients search: the dropdown (State / Client) decides what the box suggests.
+(function () {
+  var form = document.querySelector("[data-clients-search]");
+  if (!form) return;
+  var states = JSON.parse(document.getElementById("us-states").textContent);
+  var clients = JSON.parse(document.getElementById("client-names").textContent);
+  var by = form.querySelector("#clients-by");
+  var input = form.querySelector("#clients-q");
+  var label = form.querySelector("#clients-q-label");
+  var list = form.querySelector("#clients-list");
+  var shown = [], active = -1;
+
+  function stateMatches(t) {
+    var byCode = [], byName = [], inside = [];
+    states.forEach(function (s) {
+      var code = s.abbr.toLowerCase(), name = s.name.toLowerCase();
+      var item = { text: s.abbr + " - " + s.name, bold: s.abbr, rest: " - " + s.name };
+      if (code.indexOf(t) === 0) byCode.push(item);
+      else if (name.indexOf(t) === 0) byName.push(item);
+      else if (t.length > 2 && name.indexOf(t) > 0) inside.push(item);
+    });
+    return byCode.concat(byName, inside);
+  }
+  function simple(x) { return x.toLowerCase().replace(/[^a-z0-9]/g, ""); }
+  function clientMatches(t) {
+    var s = simple(t), starts = [], inside = [];
+    clients.forEach(function (c) {
+      var names = [c.name].concat(c.aliases || []).map(simple);
+      var item = { text: c.name, bold: "", rest: c.name };
+      if (names.some(function (n) { return n.indexOf(s) === 0; })) starts.push(item);
+      else if (names.some(function (n) { return n.indexOf(s) > 0; })) inside.push(item);
+    });
+    return starts.concat(inside);
+  }
+  function matches() {
+    var t = input.value.trim().toLowerCase();
+    if (!t) return [];
+    return by.value === "state" ? stateMatches(t) : clientMatches(t);
+  }
+  function close() { list.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; }
+  function highlight(i) {
+    Array.prototype.forEach.call(list.children, function (li, n) {
+      li.setAttribute("aria-selected", n === i ? "true" : "false");
+      if (n === i) li.scrollIntoView({ block: "nearest" });
+    });
+    active = i;
+  }
+  function choose(item) { input.value = item.text; close(); }
+  function open() {
+    shown = matches();
+    list.textContent = "";
+    if (!shown.length) return close();
+    shown.forEach(function (item) {
+      var li = document.createElement("li");
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      if (item.bold) {
+        var b = document.createElement("b");
+        b.textContent = item.bold;
+        li.appendChild(b);
+      }
+      li.appendChild(document.createTextNode(item.rest));
+      li.addEventListener("mousedown", function (e) { e.preventDefault(); choose(item); });
+      list.appendChild(li);
+    });
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    highlight(0);
+  }
+  by.addEventListener("change", function () {
+    var isState = by.value === "state";
+    label.textContent = isState ? "State name or code" : "Client name";
+    input.placeholder = isState ? "e.g. CO or Colorado" : "e.g. Aya";
+    input.value = "";
+    close();
+    input.focus();
+  });
   input.addEventListener("input", open);
   input.addEventListener("blur", close);
   input.addEventListener("keydown", function (e) {

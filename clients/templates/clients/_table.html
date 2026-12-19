@@ -1,0 +1,9 @@
+<div class="table-wrap tall">
+  <table class="data compact">
+    <thead><tr><th>State</th><th>Client</th></tr></thead>
+    <tbody>
+      {% for r in rows %}<tr><td>{{ r.state }}</td><td>{{ r.client }}</td></tr>
+      {% empty %}<tr><td colspan="2" class="muted">Nothing to show.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -33,3 +33,24 @@ def spellings(text):
         abbr = BY_NAME[text.casefold()]
         return abbr, BY_ABBR[abbr]
     return None
+
+
+def canonical(text):
+    """"CO - Colorado" for any spelling of a state, else the text unchanged."""
+    both = spellings(text)
+    return f"{both[0]} - {both[1]}" if both else " ".join(text.split())
+
+
+def split_states(raw):
+    """Distinct state entries from comma-separated text, in the order typed. Every spelling of
+    one state counts once ("CO", "colorado" and "CO - Colorado" are the same)."""
+    seen, out = set(), []
+    for part in (raw or "").split(","):
+        part = " ".join(part.split())
+        if not part:
+            continue
+        entry = canonical(part)
+        if entry.casefold() not in seen:
+            seen.add(entry.casefold())
+            out.append(entry)
+    return out

@@ -108,6 +108,19 @@ def user_edit(request, pk):
     })
 
 
+@admin_page("users")
+@require_POST
+def user_delete(request, pk):
+    target = get_object_or_404(User, pk=pk)
+    if target.pk == request.user.pk:
+        messages.error(request, "You cannot delete your own account.")
+        return redirect("m_users")
+    name = target.name
+    target.delete()  # uploads and activity keep the name (their user link is set to empty)
+    messages.success(request, f"Deleted {name}.")
+    return redirect("m_users")
+
+
 # Portals ----------------------------------------------------------------
 
 @admin_page("portals")

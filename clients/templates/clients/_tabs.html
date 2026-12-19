@@ -1,0 +1,4 @@
+<div class="seg" role="tablist" aria-label="Clients sections">
+  <a class="seg-item{% if tab == 'all' %} on{% endif %}" href="{% url 'clients' %}" role="tab" aria-selected="{% if tab == 'all' %}true{% else %}false{% endif %}">All clients</a>
+  <a class="seg-item{% if tab == 'rs' %} on{% endif %}" href="{% url 'clients_rs' %}" role="tab" aria-selected="{% if tab == 'rs' %}true{% else %}false{% endif %}">RightSourcing</a>
+</div>

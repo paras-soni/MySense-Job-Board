@@ -12,7 +12,7 @@ from openpyxl.cell import WriteOnlyCell
 
 from jobsheets.ui import status_pill
 from . import queries as q
-from .states import STATES
+from .states import STATES, split_states
 
 PAGE_SIZE = 50
 
@@ -28,8 +28,11 @@ def _chips(p, portals):
     found = []
     if p.job_id_raw:
         found.append((f"Job ID: {p.job_id_raw}", replace(p, job_id_raw="")))
+    for state in split_states(p.text.get("state", "")):  # one removable chip per state
+        rest = [x for x in split_states(p.text["state"]) if x != state]
+        found.append((f"{p.labels['state']}: {state}", replace(p, text={**p.text, "state": ", ".join(rest)})))
     for key, value in p.text.items():
-        if value:
+        if value and key != "state":
             found.append((f"{p.labels[key]}: {value}", replace(p, text={**p.text, key: ""})))
     if p.rate_min_raw:
         found.append((f"Min rate: {p.rate_min_raw}", replace(p, rate_min_raw="")))
@@ -81,6 +84,7 @@ def search(request):
         "rows": rows,
         "table": table,
         "base_qs": q.build_qs(p),
+        "state_tokens": split_states(p.text.get("state", "")),
         "states": [{"abbr": a, "name": n} for a, n in STATES],
         "chips": _chips(p, portals),
         "portal_options": [

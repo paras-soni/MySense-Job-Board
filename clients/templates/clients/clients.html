@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Clients · MySense{% endblock %}
+{% block content %}
+{{ state_options|json_script:"us-states" }}
+{{ client_options|json_script:"client-names" }}
+<div class="page-head">
+  <div>
+    <h1>Clients</h1>
+    <p>{{ totals.clients }} clients across {{ totals.states }} states.</p>
+  </div>
+  {% include "clients/_tabs.html" %}
+</div>
+
+<form method="get" class="card" id="clients-form" data-clients-search data-by="{{ by }}">
+  <div class="client-search">
+    <label class="field">Search by
+      <select name="by" id="clients-by">
+        <option value="state" {% if by == "state" %}selected{% endif %}>State</option>
+        <option value="client" {% if by == "client" %}selected{% endif %}>Client</option>
+      </select></label>
+    <div class="field">
+      <label for="clients-q" id="clients-q-label">{% if by == "client" %}Client name{% else %}State name or code{% endif %}</label>
+      <div class="combo">
+        <input type="text" id="clients-q" name="q" value="{{ q }}" autocomplete="off" role="combobox"
+               aria-expanded="false" aria-controls="clients-list" aria-autocomplete="list"
+               placeholder="{% if by == 'client' %}e.g. Aya{% else %}e.g. CO or Colorado{% endif %}">
+        <ul id="clients-list" class="combo-list" role="listbox" hidden></ul>
+      </div>
+    </div>
+    <div class="field"><span class="spacer-label" aria-hidden="true">&nbsp;</span>
+      <button type="submit" class="btn">Search</button></div>
+  </div>
+</form>
+
+{% if result %}
+  {% if result.empty %}
+    <div class="alert error" role="alert">Enter {% if result.by == "client" %}a client name{% else %}a state name or code{% endif %} to search.</div>
+  {% else %}
+    <div class="chips">
+      <span><b>{{ result.count }}</b> result{{ result.count|pluralize }} for <b>{{ result.heading }}</b></span>
+      <a class="chip" href="{% url 'clients' %}?by={{ by }}">Clear <span aria-hidden="true">✕</span></a>
+    </div>
+    <div class="card flush">
+      {% if result.count %}
+        {% include "clients/_table.html" with rows=result.rows %}
+      {% else %}
+        <p class="muted" style="margin:0;padding:20px">No {% if result.by == "client" %}client{% else %}state{% endif %} matches “{{ q }}”. Pick one from the suggestions.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+{% else %}
+  <div class="card empty-hint">
+    <p style="margin:0">Choose <b>State</b> to see every client for a state, or <b>Client</b> to see every state a client works in.</p>
+  </div>
+{% endif %}
+{% endblock %}

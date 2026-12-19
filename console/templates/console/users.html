@@ -2,7 +2,7 @@
 {% block title %}Users · MySense{% endblock %}
 {% block content %}
 <div class="page-head">
-  <div><h1>Users</h1><p>Deactivate people who leave; users are never deleted.</p></div>
+  <div><h1>Users</h1><p>Deactivate people to pause access, or delete them for good.</p></div>
   <a class="btn" href="{% url 'm_user_add' %}">Add user</a>
 </div>
 <form method="get" class="card">
@@ -23,10 +23,17 @@
       {% for u in users %}
         <tr><td><b>{{ u.name }}</b></td><td>{{ u.email }}</td><td>{{ u.get_role_display }}</td>
           <td>{% if u.is_active %}<span class="pill ok">Active</span>{% else %}<span class="pill">Inactive</span>{% endif %}</td>
-          <td class="right"><a class="btn small secondary" href="{% url 'm_user_edit' u.pk %}">Edit</a></td></tr>
+          <td class="right"><div class="actions" style="justify-content:flex-end;flex-wrap:nowrap">
+            <a class="btn small secondary" href="{% url 'm_user_edit' u.pk %}">Edit</a>
+            {% if u.pk != user.pk %}<button type="button" class="btn small danger secondary"
+              data-confirm-url="{% url 'm_user_delete' u.pk %}"
+              data-confirm-message="Permanently delete {{ u.name }} ({{ u.email }})? They can no longer sign in. Their uploads and activity stay in the history under their name. This cannot be undone."
+              data-confirm-danger="1" data-confirm-label="Delete">Delete</button>{% endif %}
+          </div></td></tr>
       {% empty %}<tr><td colspan="5" class="muted">No users match.</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div></div>
+{% include "sheets/_confirm_dialog.html" %}
 {% endblock %}

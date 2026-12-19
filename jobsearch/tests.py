@@ -501,6 +501,23 @@ class StateFilterTests(TestCase):
         self.assertEqual(self.ids(state="olo"), ["1"])
         self.assertEqual(self.ids(state="C"), ["0", "1", "2", "3"])
 
+    def test_several_states_at_once(self):
+        for value in ("CO, CA", "CO - Colorado, CA - California", "colorado,ca", " CA , Colorado "):
+            self.assertEqual(self.ids(state=value), ["0", "1", "2", "3"], value)
+        self.assertEqual(self.ids(state=["CA", "CO"]), ["0", "1", "2", "3"])  # repeated field
+        self.assertEqual(self.ids(state="CA,CA, California"), ["3"])  # same state, one entry
+
+    def test_several_states_show_one_removable_chip_each(self):
+        self.client.force_login(self.user)
+        r = self.client.get(reverse("search"), {"state": "CO, CA"})
+        labels = [c["label"] for c in r.context["chips"]]
+        self.assertEqual(labels, ["State: CO - Colorado", "State: CA - California"])
+        self.assertEqual(r.context["total"], 4)
+        self.assertEqual(r.context["state_tokens"], ["CO - Colorado", "CA - California"])
+        # removing one chip keeps the other
+        self.assertIn("state=CA+-+California", r.context["chips"][0]["url"])
+        self.assertNotIn("Colorado", r.context["chips"][0]["url"])
+
     def test_page_ships_the_state_list(self):
         self.client.force_login(self.user)
         r = self.client.get(reverse("search"))
@@ -513,3 +530,9 @@ class StateFilterTests(TestCase):
         self.assertEqual(spellings("New York"), ("NY", "New York"))
         self.assertIsNone(spellings("XX"))
         self.assertIsNone(spellings("AZ - Florida"))
+
+    def test_split_states_helper(self):
+        from .states import split_states
+        self.assertEqual(split_states("co, Colorado ,TX,,"), ["CO - Colorado", "TX - Texas"])
+        self.assertEqual(split_states("Indore"), ["Indore"])
+        self.assertEqual(split_states(""), [])

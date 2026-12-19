@@ -8,9 +8,12 @@ class Sheet(models.Model):
     """The one current sheet of a portal. Replacing or deleting it hard-deletes its jobs."""
 
     portal = models.OneToOneField(Portal, on_delete=models.CASCADE, related_name="sheet")
+    # SET_NULL so an admin can delete a user; the name is kept for display.
     uploaded_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="+",
     )
+    uploaded_by_name = models.CharField(max_length=150, blank=True)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     # Uploader's role at upload time (kept for reference; it no longer locks the sheet).
     uploaded_by_admin = models.BooleanField(default=False)
@@ -18,6 +21,15 @@ class Sheet(models.Model):
     job_count = models.PositiveIntegerField(default=0)
     duplicates_skipped = models.PositiveIntegerField(default=0)
     missing_id_skipped = models.PositiveIntegerField(default=0)
+
+    def save(self, *args, **kwargs):
+        if self.uploaded_by_id and not self.uploaded_by_name:
+            self.uploaded_by_name = self.uploaded_by.name
+        super().save(*args, **kwargs)
+
+    @property
+    def uploader_name(self):
+        return self.uploaded_by.name if self.uploaded_by_id else (self.uploaded_by_name or "Deleted user")
 
     def __str__(self):
         return f"{self.portal} sheet ({self.job_count} jobs)"
@@ -75,8 +87,10 @@ class Action(models.TextChoices):
 
 class ActivityLog(models.Model):
     user = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="activity"
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="activity",
     )
+    user_name = models.CharField(max_length=150, blank=True)
     action = models.CharField(max_length=20, choices=Action.choices)
     portal = models.ForeignKey(Portal, on_delete=models.SET_NULL, null=True, blank=True,
                                related_name="+")
@@ -87,5 +101,14 @@ class ActivityLog(models.Model):
     class Meta:
         ordering = ["-created_at", "-id"]
 
+    def save(self, *args, **kwargs):
+        if self.user_id and not self.user_name:
+            self.user_name = self.user.name
+        super().save(*args, **kwargs)
+
+    @property
+    def actor_name(self):
+        return self.user.name if self.user_id else (self.user_name or "Deleted user")
+
     def __str__(self):
-        return f"{self.user.name} {self.get_action_display()} {self.portal_name}".strip()
+        return f"{self.actor_name} {self.get_action_display()} {self.portal_name}".strip()

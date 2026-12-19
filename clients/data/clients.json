@@ -1,0 +1,1382 @@
+{
+ "main": [
+  [
+   "AK",
+   "Aya"
+  ],
+  [
+   "AK",
+   "Healthtrust"
+  ],
+  [
+   "AK",
+   "Medefis"
+  ],
+  [
+   "AL",
+   "Ascension"
+  ],
+  [
+   "AL",
+   "Healthtrust"
+  ],
+  [
+   "AR",
+   "Aya"
+  ],
+  [
+   "AR",
+   "Centrafi TRS"
+  ],
+  [
+   "AR",
+   "Healthtrust"
+  ],
+  [
+   "AR",
+   "Intellify Cross country"
+  ],
+  [
+   "AR",
+   "LaborEdge NSS"
+  ],
+  [
+   "AR",
+   "Trio AHSA"
+  ],
+  [
+   "AZ",
+   "Aya"
+  ],
+  [
+   "AZ",
+   "Centrafi TRS"
+  ],
+  [
+   "AZ",
+   "Medefis"
+  ],
+  [
+   "AZ",
+   "ShiftWise"
+  ],
+  [
+   "AZ",
+   "Trio AHSA"
+  ],
+  [
+   "CA",
+   "Ascension"
+  ],
+  [
+   "CA",
+   "Aya"
+  ],
+  [
+   "CA",
+   "Centrafi TRS"
+  ],
+  [
+   "CA",
+   "Einsteinii"
+  ],
+  [
+   "CA",
+   "Fieldglass Kaiser"
+  ],
+  [
+   "CA",
+   "Healthtrust"
+  ],
+  [
+   "CA",
+   "Hoag RS"
+  ],
+  [
+   "CA",
+   "HWL"
+  ],
+  [
+   "CA",
+   "Instrumentum RS"
+  ],
+  [
+   "CA",
+   "LaborEdge NSS"
+  ],
+  [
+   "CA",
+   "Medefis"
+  ],
+  [
+   "CA",
+   "Medical Solution"
+  ],
+  [
+   "CA",
+   "NorthBay RS"
+  ],
+  [
+   "CA",
+   "RS"
+  ],
+  [
+   "CA",
+   "ShiftWise"
+  ],
+  [
+   "CA",
+   "Trio AHSA"
+  ],
+  [
+   "CA",
+   "Westway"
+  ],
+  [
+   "CO",
+   "Aya"
+  ],
+  [
+   "CO",
+   "Bluesky Supplemental Health"
+  ],
+  [
+   "CO",
+   "Healthtrust"
+  ],
+  [
+   "CO",
+   "HWL"
+  ],
+  [
+   "CO",
+   "Medefis"
+  ],
+  [
+   "CO",
+   "Medely"
+  ],
+  [
+   "CO",
+   "StafferLink"
+  ],
+  [
+   "CO",
+   "Trio AHSA"
+  ],
+  [
+   "CT",
+   "LaborEdge NSS"
+  ],
+  [
+   "CT",
+   "Liquid Compass"
+  ],
+  [
+   "CT",
+   "Medefis"
+  ],
+  [
+   "CT",
+   "ShiftWise"
+  ],
+  [
+   "DC",
+   "Aya"
+  ],
+  [
+   "DE",
+   "Bluesky Supplemental Health"
+  ],
+  [
+   "DE",
+   "Medefis"
+  ],
+  [
+   "DE",
+   "Trio AHSA"
+  ],
+  [
+   "FL",
+   "Ascension"
+  ],
+  [
+   "FL",
+   "Aya"
+  ],
+  [
+   "FL",
+   "Einsteinii"
+  ],
+  [
+   "FL",
+   "Healthtrust"
+  ],
+  [
+   "FL",
+   "Intellify Cross country"
+  ],
+  [
+   "FL",
+   "Trio AHSA"
+  ],
+  [
+   "GA",
+   "Ascension"
+  ],
+  [
+   "GA",
+   "Aya"
+  ],
+  [
+   "GA",
+   "Bude"
+  ],
+  [
+   "GA",
+   "Healthtrust"
+  ],
+  [
+   "GA",
+   "HWL"
+  ],
+  [
+   "GA",
+   "Medical Solution"
+  ],
+  [
+   "GA",
+   "ShiftWise"
+  ],
+  [
+   "GA",
+   "StafferLink"
+  ],
+  [
+   "GA",
+   "Trio AHSA"
+  ],
+  [
+   "GA",
+   "Vandly Advocate SouthEast"
+  ],
+  [
+   "HI",
+   "Ascension"
+  ],
+  [
+   "HI",
+   "Fieldglass Kaiser"
+  ],
+  [
+   "HI",
+   "LaborEdge NSS"
+  ],
+  [
+   "HI",
+   "Medefis"
+  ],
+  [
+   "HI",
+   "Trio AHSA"
+  ],
+  [
+   "IA",
+   "Ascension"
+  ],
+  [
+   "IA",
+   "Einsteinii"
+  ],
+  [
+   "IA",
+   "Medefis"
+  ],
+  [
+   "IA",
+   "Medical Solution"
+  ],
+  [
+   "IA",
+   "Recruitifi"
+  ],
+  [
+   "IA",
+   "Trio AHSA"
+  ],
+  [
+   "ID",
+   "Healthtrust"
+  ],
+  [
+   "ID",
+   "HWL"
+  ],
+  [
+   "IL",
+   "Ascension"
+  ],
+  [
+   "IL",
+   "Aya"
+  ],
+  [
+   "IL",
+   "Carle RS"
+  ],
+  [
+   "IL",
+   "Einsteinii"
+  ],
+  [
+   "IL",
+   "Instrumentum RS"
+  ],
+  [
+   "IL",
+   "Medefis"
+  ],
+  [
+   "IL",
+   "Medical Solution"
+  ],
+  [
+   "IL",
+   "Norton RS"
+  ],
+  [
+   "IL",
+   "RS"
+  ],
+  [
+   "IL",
+   "ShiftWise"
+  ],
+  [
+   "IL",
+   "Trio AHSA"
+  ],
+  [
+   "IL",
+   "Vandly Advocate Midwest"
+  ],
+  [
+   "IN",
+   "Ascension"
+  ],
+  [
+   "IN",
+   "Aya"
+  ],
+  [
+   "IN",
+   "B4Health Simpli Fi"
+  ],
+  [
+   "IN",
+   "Bluesky Supplemental Health"
+  ],
+  [
+   "IN",
+   "Centrafi TRS"
+  ],
+  [
+   "IN",
+   "Einsteinii"
+  ],
+  [
+   "IN",
+   "Focusone"
+  ],
+  [
+   "IN",
+   "LaborEdge NSS"
+  ],
+  [
+   "IN",
+   "Medical Solution"
+  ],
+  [
+   "KS",
+   "Ascension"
+  ],
+  [
+   "KS",
+   "Aya"
+  ],
+  [
+   "KS",
+   "Centrafi TRS"
+  ],
+  [
+   "KS",
+   "Einsteinii"
+  ],
+  [
+   "KS",
+   "FavouriteStaffing FMS"
+  ],
+  [
+   "KS",
+   "Healthtrust"
+  ],
+  [
+   "KS",
+   "Medical Solution"
+  ],
+  [
+   "KS",
+   "Trio AHSA"
+  ],
+  [
+   "KY",
+   "Aya"
+  ],
+  [
+   "KY",
+   "Norton RS"
+  ],
+  [
+   "KY",
+   "Pikeville RS"
+  ],
+  [
+   "KY",
+   "RS"
+  ],
+  [
+   "KY",
+   "ShiftWise"
+  ],
+  [
+   "LA",
+   "FlentisPro Ochsner Talentprocure"
+  ],
+  [
+   "LA",
+   "Healthtrust"
+  ],
+  [
+   "LA",
+   "Medefis"
+  ],
+  [
+   "MA",
+   "Aya"
+  ],
+  [
+   "MA",
+   "HWL"
+  ],
+  [
+   "MA",
+   "Intellify Cross country"
+  ],
+  [
+   "MA",
+   "LaborEdge NSS"
+  ],
+  [
+   "MA",
+   "Liquid Compass"
+  ],
+  [
+   "MA",
+   "Medefis"
+  ],
+  [
+   "MA",
+   "StafferLink"
+  ],
+  [
+   "MA",
+   "Trio AHSA"
+  ],
+  [
+   "MD",
+   "Ascension"
+  ],
+  [
+   "MD",
+   "Aya"
+  ],
+  [
+   "MD",
+   "LaborEdge NSS"
+  ],
+  [
+   "MD",
+   "Medefis"
+  ],
+  [
+   "MD",
+   "ShiftWise"
+  ],
+  [
+   "ME",
+   "Medefis"
+  ],
+  [
+   "ME",
+   "StafferLink"
+  ],
+  [
+   "MI",
+   "Ascension"
+  ],
+  [
+   "MI",
+   "Aya"
+  ],
+  [
+   "MI",
+   "Einsteinii"
+  ],
+  [
+   "MI",
+   "HenryFord RS"
+  ],
+  [
+   "MI",
+   "Medefis"
+  ],
+  [
+   "MI",
+   "Medical Solution"
+  ],
+  [
+   "MI",
+   "RS"
+  ],
+  [
+   "MI",
+   "Trio AHSA"
+  ],
+  [
+   "MI",
+   "Vandly CoreWell"
+  ],
+  [
+   "MN",
+   "Aya"
+  ],
+  [
+   "MN",
+   "Centrafi TRS"
+  ],
+  [
+   "MN",
+   "FavouriteStaffing FMS"
+  ],
+  [
+   "MN",
+   "Medefis"
+  ],
+  [
+   "MN",
+   "Medical Solution"
+  ],
+  [
+   "MO",
+   "Ascension"
+  ],
+  [
+   "MO",
+   "Aya"
+  ],
+  [
+   "MO",
+   "FavouriteStaffing FMS"
+  ],
+  [
+   "MO",
+   "Healthtrust"
+  ],
+  [
+   "MO",
+   "Medefis"
+  ],
+  [
+   "MO",
+   "Trio AHSA"
+  ],
+  [
+   "MS",
+   "LaborEdge NSS"
+  ],
+  [
+   "MS",
+   "Medefis"
+  ],
+  [
+   "MS",
+   "ShiftWise"
+  ],
+  [
+   "MT",
+   "Aya"
+  ],
+  [
+   "MT",
+   "HWL"
+  ],
+  [
+   "MT",
+   "LaborEdge NSS"
+  ],
+  [
+   "MT",
+   "Medefis"
+  ],
+  [
+   "MT",
+   "Medical Solution"
+  ],
+  [
+   "NC",
+   "Atrium RS"
+  ],
+  [
+   "NC",
+   "Aya"
+  ],
+  [
+   "NC",
+   "FavouriteStaffing FMS"
+  ],
+  [
+   "NC",
+   "Healthtrust"
+  ],
+  [
+   "NC",
+   "HWL"
+  ],
+  [
+   "NC",
+   "RS"
+  ],
+  [
+   "NC",
+   "StafferLink"
+  ],
+  [
+   "NC",
+   "University OF northcarolina RS"
+  ],
+  [
+   "NC",
+   "Vandly Advocate SouthEast"
+  ],
+  [
+   "ND",
+   "Medefis"
+  ],
+  [
+   "ND",
+   "Medical Solution"
+  ],
+  [
+   "ND",
+   "ShiftWise"
+  ],
+  [
+   "NE",
+   "Centrafi TRS"
+  ],
+  [
+   "NE",
+   "Medefis"
+  ],
+  [
+   "NE",
+   "Medical Solution"
+  ],
+  [
+   "NH",
+   "Aya"
+  ],
+  [
+   "NH",
+   "Healthtrust"
+  ],
+  [
+   "NH",
+   "Intellify Cross country"
+  ],
+  [
+   "NH",
+   "Liquid Compass"
+  ],
+  [
+   "NH",
+   "Medefis"
+  ],
+  [
+   "NH",
+   "StafferLink"
+  ],
+  [
+   "NH",
+   "Trio AHSA"
+  ],
+  [
+   "NH",
+   "Workshealth"
+  ],
+  [
+   "NJ",
+   "Ascension"
+  ],
+  [
+   "NJ",
+   "Atlantc Health RS"
+  ],
+  [
+   "NJ",
+   "Einsteinii"
+  ],
+  [
+   "NJ",
+   "Hackensack RS"
+  ],
+  [
+   "NJ",
+   "LaborEdge NSS"
+  ],
+  [
+   "NJ",
+   "RS"
+  ],
+  [
+   "NM",
+   "Aya"
+  ],
+  [
+   "NM",
+   "Healthtrust"
+  ],
+  [
+   "NM",
+   "Medefis"
+  ],
+  [
+   "NM",
+   "Medical Solution"
+  ],
+  [
+   "NM",
+   "Presbyterian RS"
+  ],
+  [
+   "NM",
+   "RS"
+  ],
+  [
+   "NM",
+   "Saint Francis RS"
+  ],
+  [
+   "NM",
+   "StafferLink"
+  ],
+  [
+   "NV",
+   "Ascension"
+  ],
+  [
+   "NV",
+   "Einsteinii"
+  ],
+  [
+   "NV",
+   "Medefis"
+  ],
+  [
+   "NY",
+   "Ascension"
+  ],
+  [
+   "NY",
+   "Aya"
+  ],
+  [
+   "NY",
+   "Brookdale RS"
+  ],
+  [
+   "NY",
+   "HWL"
+  ],
+  [
+   "NY",
+   "Intellify Cross country"
+  ],
+  [
+   "NY",
+   "Liquid Compass"
+  ],
+  [
+   "NY",
+   "Medefis"
+  ],
+  [
+   "NY",
+   "Medical Solution"
+  ],
+  [
+   "NY",
+   "NYCHH RS"
+  ],
+  [
+   "NY",
+   "NYUHS RS"
+  ],
+  [
+   "NY",
+   "RS"
+  ],
+  [
+   "NY",
+   "ShiftWise"
+  ],
+  [
+   "NY",
+   "Trio AHSA"
+  ],
+  [
+   "NY",
+   "Vector Adaptive"
+  ],
+  [
+   "NY",
+   "Westway"
+  ],
+  [
+   "OH",
+   "Ascension"
+  ],
+  [
+   "OH",
+   "Aya"
+  ],
+  [
+   "OH",
+   "Dev Care"
+  ],
+  [
+   "OH",
+   "Einsteinii"
+  ],
+  [
+   "OH",
+   "Medefis"
+  ],
+  [
+   "OH",
+   "RS"
+  ],
+  [
+   "OH",
+   "The Christ Hospital RS"
+  ],
+  [
+   "OK",
+   "Ascension"
+  ],
+  [
+   "OK",
+   "Aya"
+  ],
+  [
+   "OK",
+   "Centrafi TRS"
+  ],
+  [
+   "OK",
+   "Healthtrust"
+  ],
+  [
+   "OK",
+   "Medefis"
+  ],
+  [
+   "OK",
+   "OU Health RS"
+  ],
+  [
+   "OK",
+   "RS"
+  ],
+  [
+   "OK",
+   "Vandly st francis"
+  ],
+  [
+   "OR",
+   "Aya"
+  ],
+  [
+   "OR",
+   "Centrafi TRS"
+  ],
+  [
+   "OR",
+   "HWL"
+  ],
+  [
+   "OR",
+   "LaborEdge NSS"
+  ],
+  [
+   "OR",
+   "Medefis"
+  ],
+  [
+   "OR",
+   "Medical Solution"
+  ],
+  [
+   "OR",
+   "Westway"
+  ],
+  [
+   "PA",
+   "Aya"
+  ],
+  [
+   "PA",
+   "B4Health GHR"
+  ],
+  [
+   "PA",
+   "Bluesky Supplemental Health"
+  ],
+  [
+   "PA",
+   "CHOP RS"
+  ],
+  [
+   "PA",
+   "Healthtrust"
+  ],
+  [
+   "PA",
+   "Medefis"
+  ],
+  [
+   "PA",
+   "RS"
+  ],
+  [
+   "PA",
+   "ShiftWise"
+  ],
+  [
+   "PA",
+   "StafferLink"
+  ],
+  [
+   "PA",
+   "Trio AHSA"
+  ],
+  [
+   "RI",
+   "Ascension"
+  ],
+  [
+   "RI",
+   "Aya"
+  ],
+  [
+   "RI",
+   "Einsteinii"
+  ],
+  [
+   "SC",
+   "Ascension"
+  ],
+  [
+   "SC",
+   "Aya"
+  ],
+  [
+   "SC",
+   "HWL"
+  ],
+  [
+   "SC",
+   "Trio AHSA"
+  ],
+  [
+   "SC",
+   "Vandly Advocate SouthEast"
+  ],
+  [
+   "SD",
+   "Medefis"
+  ],
+  [
+   "SD",
+   "Medical Solution"
+  ],
+  [
+   "TN",
+   "Ascension"
+  ],
+  [
+   "TN",
+   "Aya"
+  ],
+  [
+   "TN",
+   "Einsteinii"
+  ],
+  [
+   "TN",
+   "Healthtrust"
+  ],
+  [
+   "TN",
+   "Intellify Cross country"
+  ],
+  [
+   "TN",
+   "Medical Solution"
+  ],
+  [
+   "TN",
+   "ShiftWise"
+  ],
+  [
+   "TX",
+   "Ascension"
+  ],
+  [
+   "TX",
+   "Aya"
+  ],
+  [
+   "TX",
+   "Bluesky Supplemental Health"
+  ],
+  [
+   "TX",
+   "Centrafi TRS"
+  ],
+  [
+   "TX",
+   "Einsteinii"
+  ],
+  [
+   "TX",
+   "Healthtrust"
+  ],
+  [
+   "TX",
+   "HWL"
+  ],
+  [
+   "TX",
+   "LaborEdge NSS"
+  ],
+  [
+   "TX",
+   "Medefis"
+  ],
+  [
+   "TX",
+   "Medical Solution"
+  ],
+  [
+   "TX",
+   "RS"
+  ],
+  [
+   "TX",
+   "Supplemental Health"
+  ],
+  [
+   "TX",
+   "Trio AHSA"
+  ],
+  [
+   "UT",
+   "Healthtrust"
+  ],
+  [
+   "UT",
+   "HWL"
+  ],
+  [
+   "UT",
+   "Medefis"
+  ],
+  [
+   "UT",
+   "RS"
+  ],
+  [
+   "VA",
+   "Aya"
+  ],
+  [
+   "VA",
+   "Healthtrust"
+  ],
+  [
+   "VA",
+   "HWL"
+  ],
+  [
+   "VA",
+   "Intellify Cross country"
+  ],
+  [
+   "VA",
+   "LaborEdge NSS"
+  ],
+  [
+   "VA",
+   "Medefis"
+  ],
+  [
+   "VA",
+   "ShiftWise"
+  ],
+  [
+   "VA",
+   "Trio AHSA"
+  ],
+  [
+   "VT",
+   "Liquid Compass"
+  ],
+  [
+   "VT",
+   "Medefis"
+  ],
+  [
+   "VT",
+   "Trio AHSA"
+  ],
+  [
+   "WA",
+   "Aya"
+  ],
+  [
+   "WA",
+   "B4Health Simpli Fi"
+  ],
+  [
+   "WA",
+   "LaborEdge NSS"
+  ],
+  [
+   "WA",
+   "Medefis"
+  ],
+  [
+   "WA",
+   "ShiftWise"
+  ],
+  [
+   "WA",
+   "StafferLink"
+  ],
+  [
+   "WI",
+   "Ascension"
+  ],
+  [
+   "WI",
+   "Aya"
+  ],
+  [
+   "WI",
+   "Einsteinii"
+  ],
+  [
+   "WI",
+   "Froedtert RS"
+  ],
+  [
+   "WI",
+   "Medefis"
+  ],
+  [
+   "WI",
+   "Medical Solution"
+  ],
+  [
+   "WI",
+   "RS"
+  ],
+  [
+   "WI",
+   "StafferLink"
+  ],
+  [
+   "WI",
+   "Trio AHSA"
+  ],
+  [
+   "WI",
+   "Vandly Advocate Midwest"
+  ],
+  [
+   "WV",
+   "Aya"
+  ],
+  [
+   "WY",
+   "LaborEdge NSS"
+  ],
+  [
+   "WY",
+   "Medefis"
+  ],
+  [
+   "WY",
+   "Trio AHSA"
+  ]
+ ],
+ "rs": [
+  [
+   "CA",
+   "Hoag Memorial Hospital Presbyterian"
+  ],
+  [
+   "CA",
+   "Instrumentum, LLC"
+  ],
+  [
+   "CA",
+   "UCI Health"
+  ],
+  [
+   "FL",
+   "Dental Care Alliance, LLC"
+  ],
+  [
+   "IL",
+   "Carle Health"
+  ],
+  [
+   "IN",
+   "Norton Healthcare"
+  ],
+  [
+   "KY",
+   "Baptist Health Care System"
+  ],
+  [
+   "KY",
+   "Norton Healthcare"
+  ],
+  [
+   "MD",
+   "Dental Care Alliance, LLC"
+  ],
+  [
+   "NC",
+   "Atrium Health"
+  ],
+  [
+   "NJ",
+   "Atlantic Health System Hospital Corporation"
+  ],
+  [
+   "NJ",
+   "Hackensack Meridian Health"
+  ],
+  [
+   "NV",
+   "Dental Care Alliance, LLC"
+  ],
+  [
+   "NY",
+   "Brookdale Hospital Medical Center"
+  ],
+  [
+   "NY",
+   "New York City Health and Hospitals Corporation"
+  ],
+  [
+   "NY",
+   "United Health Services Hospitals Inc. (NYUHS)"
+  ],
+  [
+   "OK",
+   "OU Health"
+  ],
+  [
+   "OK",
+   "Saint Francis Health System"
+  ],
+  [
+   "PA",
+   "AmeriHealth Caritas Services"
+  ],
+  [
+   "TX",
+   "Cook Children's Health Care System"
+  ],
+  [
+   "UT",
+   "Intermountain"
+  ],
+  [
+   "VA",
+   "Instrumentum, LLC"
+  ],
+  [
+   "WI",
+   "Froedtert Health"
+  ]
+ ],
+ "aliases": {
+  "Trio AHSA": [
+   "AHSA"
+  ],
+  "B4Health GHR": [
+   "B4Health - GHR"
+  ],
+  "B4Health Simpli Fi": [
+   "B4Health - Simplifi"
+  ],
+  "Bluesky Supplemental Health": [
+   "Blue Sky Suplimental health"
+  ],
+  "Centrafi TRS": [
+   "TRS - Centrafi"
+  ],
+  "FavouriteStaffing FMS": [
+   "FavirateStaffing"
+  ],
+  "FlentisPro Ochsner Talentprocure": [
+   "Flintis"
+  ],
+  "Intellify Cross country": [
+   "Intellify"
+  ],
+  "Medefis": [
+   "Medifis"
+  ],
+  "ShiftWise": [
+   "Swiftwise"
+  ],
+  "Vandly Advocate Midwest": [
+   "Vendly - Midwest"
+  ],
+  "Vandly Advocate SouthEast": [
+   "Vendly - Southest"
+  ],
+  "Vandly CoreWell": [
+   "Vendly Corewell"
+  ],
+  "Vandly st francis": [
+   "Vendly ST Fancisco Health"
+  ]
+ }
+}

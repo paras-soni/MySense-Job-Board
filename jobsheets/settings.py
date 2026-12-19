@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "sheets",
     "jobsearch",
     "console",
+    "clients",
 ]
 
 MIDDLEWARE = [

@@ -41,10 +41,14 @@
     {% if "city" in p.labels %}<label class="field">{{ p.labels.city }}
       <input type="text" name="city" value="{{ p.text.city }}"></label>{% endif %}
     {% if "state" in p.labels %}<div class="field" data-state-box>
-      <label for="state-input">{{ p.labels.state }}</label>
+      <label for="state-input">{{ p.labels.state }} (one or more)</label>
       <div class="combo">
-        <input type="text" id="state-input" name="state" value="{{ p.text.state }}" autocomplete="off"
-               role="combobox" aria-expanded="false" aria-controls="state-list" aria-autocomplete="list" placeholder="e.g. CO">
+        <div class="tagbox" data-tagbox>
+          {% for t in state_tokens %}<span class="tag" data-value="{{ t }}">{{ t }}<button type="button" aria-label="Remove {{ t }}">×</button></span>{% endfor %}
+          <input type="text" id="state-input" autocomplete="off" role="combobox" aria-expanded="false"
+                 aria-controls="state-list" aria-autocomplete="list" placeholder="{% if state_tokens %}Add another{% else %}e.g. CO, Texas{% endif %}">
+        </div>
+        <input type="hidden" name="state" value="{{ p.text.state }}">
         <ul id="state-list" class="combo-list" role="listbox" hidden></ul>
       </div>
     </div>{% endif %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}RightSourcing · MySense{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>RightSourcing</h1>
+    <p>{{ clients }} clients across {{ states }} states.</p>
+  </div>
+  {% include "clients/_tabs.html" %}
+</div>
+<div class="chips"><span><b>{{ count }}</b> state-client pair{{ count|pluralize }}</span></div>
+<div class="card flush">{% include "clients/_table.html" %}</div>
+{% endblock %}

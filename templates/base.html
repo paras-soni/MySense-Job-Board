@@ -22,10 +22,12 @@
   <div class="app" data-session-check="{% url 'session_check' %}">
     <nav class="sidebar" aria-label="Main">
       <div class="brand"><span class="mark" aria-hidden="true">MS</span><span class="label">MySense</span></div>
-      <a class="nav-item {% if not request.section and current != 'search' %}active{% endif %}" href="{% url 'home' %}" title="Sheets">
+      <a class="nav-item {% if not request.section and current != 'search' and current != 'clients' and current != 'clients_rs' %}active{% endif %}" href="{% url 'home' %}" title="Sheets">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span class="label">Sheets</span></a>
       <a class="nav-item {% if current == 'search' %}active{% endif %}" href="{% url 'search' %}" title="Search">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="label">Search</span></a>
+      <a class="nav-item {% if current == 'clients' or current == 'clients_rs' %}active{% endif %}" href="{% url 'clients' %}" title="Clients">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v16M14 10h5a1 1 0 0 1 1 1v10M2 21h20M8 8h2M8 12h2M8 16h2"/></svg><span class="label">Clients</span></a>
       {% if user.is_admin %}
       <div class="nav-group{% if request.section == 'overview' or request.section == 'users' %} open{% endif %}" role="group" aria-label="General">
         <div class="nav-title"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><span>General</span></div>

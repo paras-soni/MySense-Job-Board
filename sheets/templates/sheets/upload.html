@@ -9,7 +9,7 @@
   {% if sheet %}
     <p class="alert error">
       Uploading a new file will <b>permanently delete</b> the current sheet
-      ({{ sheet.job_count }} jobs, uploaded by {{ sheet.uploaded_by.name }}) and replace it.
+      ({{ sheet.job_count }} jobs, uploaded by {{ sheet.uploader_name }}) and replace it.
       You'll see a preview and be asked to confirm before anything changes.
     </p>
   {% endif %}

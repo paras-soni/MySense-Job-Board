@@ -84,6 +84,40 @@ class UserPageTests(Base):
         self.assertTrue(self.user.check_password("An0ther-pass-9"))
 
 
+class UserDeleteTests(Base):
+    def test_admin_deletes_user_and_history_keeps_the_name(self):
+        from sheets.models import Sheet, Action
+        portal = Portal.objects.create(name="P1", is_active=True)
+        sheet = Sheet.objects.create(portal=portal, uploaded_by=self.user, original_filename="a.xlsx")
+        log = ActivityLog.objects.create(user=self.user, action=Action.UPLOAD, portal=portal, portal_name="P1")
+        r = self.client.post(reverse("m_user_delete", args=[self.user.pk]), follow=True)
+        self.assertContains(r, "Deleted Ravi")
+        self.assertFalse(User.objects.filter(pk=self.user.pk).exists())
+        sheet.refresh_from_db(); log.refresh_from_db()
+        self.assertEqual(sheet.uploader_name, "Ravi")
+        self.assertEqual(log.actor_name, "Ravi")
+        self.assertContains(self.client.get(reverse("m_log")), "Ravi")
+        self.assertContains(self.client.get(reverse("home")), "Ravi")
+
+    def test_cannot_delete_self_and_get_is_refused(self):
+        self.client.post(reverse("m_user_delete", args=[self.admin.pk]))
+        self.assertTrue(User.objects.filter(pk=self.admin.pk).exists())
+        self.assertEqual(self.client.get(reverse("m_user_delete", args=[self.user.pk])).status_code, 405)
+        self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
+
+    def test_regular_user_cannot_delete(self):
+        other = User.objects.create_user("o@x.com", "otherpass123", name="Om")
+        self.client.logout()
+        self.client.login(username="u@x.com", password="userpass123")
+        self.assertEqual(self.client.post(reverse("m_user_delete", args=[other.pk])).status_code, 403)
+        self.assertTrue(User.objects.filter(pk=other.pk).exists())
+
+    def test_users_page_has_delete_for_others_only(self):
+        html = self.client.get(reverse("m_users")).content.decode()
+        self.assertIn(reverse("m_user_delete", args=[self.user.pk]), html)
+        self.assertNotIn(reverse("m_user_delete", args=[self.admin.pk]), html)
+
+
 class PortalPageTests(Base):
     def test_mappings_keep_the_submitted_order(self):
         self.save_portal(["status", "job_id", "city"], ["State of job", "Req ID", "Town"])

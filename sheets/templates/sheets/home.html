@@ -37,7 +37,7 @@
         <td><b>{{ row.portal.name }}</b></td>
         {% if row.sheet %}
           <td><span class="pill ok">Uploaded</span></td>
-          <td>{{ row.sheet.uploaded_by.name }}</td>
+          <td>{{ row.sheet.uploader_name }}</td>
           <td>{{ row.sheet.uploaded_at|date:"d M Y, H:i" }}</td>
           <td>{{ row.sheet.job_count }}</td>
         {% else %}
