@@ -1,0 +1,5 @@
+<div class="seg" role="tablist" aria-label="List">
+  {% for value, name in rosters %}
+  <a class="seg-item{% if roster == value %} on{% endif %}" role="tab" aria-selected="{% if roster == value %}true{% else %}false{% endif %}" href="{% url 'clients_manage' %}?list={{ value }}&by={{ by }}">{{ name }}</a>
+  {% endfor %}
+</div>

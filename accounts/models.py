@@ -1,6 +1,10 @@
+from datetime import timedelta
+
+from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
 from django.db import models
+from django.utils import timezone
 
 
 class Role(models.TextChoices):
@@ -38,6 +42,10 @@ class User(AbstractBaseUser, PermissionsMixin):
     # signed out. Empty when nobody is signed in.
     device_token = models.CharField(max_length=64, blank=True, editable=False)
     device_ip = models.CharField(max_length=45, blank=True, editable=False)
+    # When that login happened and when the signed-in device was last active; both empty
+    # when nobody is signed in. Together with the idle limit they tell who is online now.
+    signed_in_at = models.DateTimeField(null=True, blank=True, editable=False)
+    last_seen = models.DateTimeField(null=True, blank=True, editable=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name"]
@@ -46,6 +54,16 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     class Meta:
         ordering = ["name"]
+
+    @classmethod
+    def online(cls):
+        """Active users with a live session: signed in, not idle for SESSION_IDLE_SECONDS and
+        not past SESSION_MAX_SECONDS. A session that simply timed out stays listed in the
+        database until the person's next visit, so the times are checked here."""
+        now = timezone.now()
+        return (cls.objects.filter(is_active=True, last_seen__gte=now - timedelta(seconds=settings.SESSION_IDLE_SECONDS),
+                                   signed_in_at__gte=now - timedelta(seconds=settings.SESSION_MAX_SECONDS))
+                .exclude(device_token="").order_by("-last_seen"))
 
     @property
     def is_admin(self):

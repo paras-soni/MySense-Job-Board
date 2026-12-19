@@ -171,6 +171,10 @@ dialog menu { display:flex; justify-content:flex-end; gap:8px; padding:0; margin
 .nav-items { display:flex; flex-direction:column; gap:2px; margin-left:17px; padding-left:8px; border-left:2px solid var(--line); }
 .nav-items .nav-item { min-height:36px; padding:0 10px; }
 .nav-items .nav-item .icon { display:none; }
+.nav-item.nav-sub { width:calc(100% - 17px); min-height:36px; margin:-2px 0 0 17px; padding:0 10px; border-left:2px solid var(--line); border-radius:0 10px 10px 0; font-size:14px; }
+.nav-item.nav-sub .icon { display:none; }
+:root[data-sidebar="collapsed"] .nav-item.nav-sub { width:100%; margin:0; padding:0; border:0; border-radius:10px; }
+:root[data-sidebar="collapsed"] .nav-item.nav-sub .icon { display:block; }
 .nav-item.current, .nav-item.current:hover { background:var(--accent); color:#fff; font-weight:600; }
 .sidebar .spacer { min-height:12px; }
 .sidebar > * { flex-shrink:0; }
@@ -231,6 +235,8 @@ body.dragging-list { user-select:none; }
   .nav-title { display:none; }
   .nav-items { display:contents; }
   .nav-items .nav-item .icon { display:block; }
+  .nav-item.nav-sub, :root[data-sidebar="collapsed"] .nav-item.nav-sub { width:100%; margin:0; padding:0 12px; border:0; border-radius:10px; font-size:inherit; }
+  .nav-item.nav-sub .icon { display:block; }
   .nav-item .label, :root[data-sidebar="collapsed"] .nav-item .label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
   .spacer, .who, .collapse { display:none; }
   .content { padding:16px; }
@@ -258,6 +264,8 @@ body.dragging-list { user-select:none; }
 .client-search { display:grid; grid-template-columns:160px minmax(0, 1fr) auto; gap:16px; align-items:end; }
 .client-search .spacer-label { display:block; height:0; overflow:hidden; }
 .empty-hint { color:var(--muted); }
+.manage-add { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:16px; align-items:end; }
+@media (max-width:640px) { .manage-add { grid-template-columns:1fr; } .manage-add .btn { width:100%; } }
 @media (max-width:640px) { .client-search { grid-template-columns:1fr; } .client-search .btn { width:100%; } }
 .filters [data-state-box] { grid-column:span 2; }
 @media (max-width:640px) { .filters [data-state-box] { grid-column:auto; } }

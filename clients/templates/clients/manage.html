@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Manage clients · MySense{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Manage clients</h1>
+    <p>Add, rename, move or remove clients and states. Changes show up for everyone straight away.</p>
+  </div>
+  {% include "clients/_manage_head.html" %}
+</div>
+
+<div class="chips">
+  <div class="seg" role="tablist" aria-label="Edit by">
+    <a class="seg-item{% if by == 'state' %} on{% endif %}" role="tab" aria-selected="{% if by == 'state' %}true{% else %}false{% endif %}" href="{% url 'clients_manage' %}?list={{ roster }}&by=state">By state</a>
+    <a class="seg-item{% if by == 'client' %} on{% endif %}" role="tab" aria-selected="{% if by == 'client' %}true{% else %}false{% endif %}" href="{% url 'clients_manage' %}?list={{ roster }}&by=client">By client</a>
+  </div>
+  <span class="muted">{{ roster_name }}</span>
+</div>
+
+{% if by == "client" %}
+<form method="post" action="{% url 'clients_manage_add' %}" class="card">
+  {% csrf_token %}
+  <input type="hidden" name="list" value="{{ roster }}">
+  <input type="hidden" name="open" value="client">
+  <div class="filters">
+    <label class="field">New client name<input type="text" name="client" maxlength="120" required></label>
+    <label class="field">First state<select name="state" required>
+      <option value="">Choose a state</option>
+      {% for s in state_options %}<option value="{{ s.abbr }}">{{ s.abbr }} - {{ s.name }}</option>{% endfor %}
+    </select></label>
+  </div>
+  <div class="actions end"><button class="btn" type="submit">Add client</button></div>
+</form>
+{% endif %}
+
+<div class="card flush"><div class="table-wrap tall">
+  <table class="data compact">
+    <thead><tr><th>{% if by == "client" %}Client{% else %}State{% endif %}</th>
+      <th>{% if by == "client" %}States{% else %}Clients{% endif %}</th><th class="right">Actions</th></tr></thead>
+    <tbody>
+      {% for e in entries %}
+        <tr><td><b>{{ e.label }}</b></td><td>{{ e.count }}</td>
+          <td class="right"><a class="btn small secondary" href="{{ e.url }}">Open</a></td></tr>
+      {% empty %}<tr><td colspan="3" class="muted">Nothing here yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% endblock %}

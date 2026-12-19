@@ -331,4 +331,5 @@ def login_history(request):
         "page": Paginator(qs, LOG_PAGE_SIZE).get_page(request.GET.get("page")),
         "f": f, "outcomes": LoginOutcome.choices,
         "query": urlencode({k: v for k, v in f.items() if v}),
+        "online": User.online(),
     })

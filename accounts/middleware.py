@@ -10,6 +10,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.dispatch import receiver
 from django.http import HttpResponse
 from django.urls import reverse
+from django.utils import timezone
 
 from . import security
 from .models import LoginOutcome, User
@@ -40,7 +41,9 @@ def _start_session(sender, request, user, **kwargs):
         security.record(old["email"], old["device_ip"], LoginOutcome.SIGNED_OUT)
     token = secrets.token_urlsafe(24)
     ip = security.client_ip(request)
-    User.objects.filter(pk=user.pk).update(device_token=token, device_ip=ip)
+    when = timezone.now()
+    User.objects.filter(pk=user.pk).update(device_token=token, device_ip=ip,
+                                           signed_in_at=when, last_seen=when)
     request.session[TOKEN] = token
 
 
@@ -51,7 +54,7 @@ def _end_session(sender, request, user, **kwargs):
     if user is None or not request.session.get(TOKEN):
         return
     cleared = User.objects.filter(pk=user.pk, device_token=request.session[TOKEN]).update(
-        device_token="", device_ip="")
+        device_token="", device_ip="", signed_in_at=None, last_seen=None)
     if cleared:
         security.record(user.email, security.client_ip(request), LoginOutcome.SIGNED_OUT)
 
@@ -84,6 +87,10 @@ class SessionTimeoutMiddleware:
             return redirect_to_login(request.get_full_path() if request.method == "GET" else "/")
         if not is_poll and now - seen > TOUCH_EVERY:
             request.session[SEEN] = now
+            User.objects.filter(pk=request.user.pk).update(last_seen=timezone.now())
+        elif request.user.last_seen is None:  # signed in before this field existed
+            User.objects.filter(pk=request.user.pk).update(
+                last_seen=timezone.now(), signed_in_at=timezone.now())
         return self.get_response(request)
 
 

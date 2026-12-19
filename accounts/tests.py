@@ -236,6 +236,49 @@ class LoginSecurityTests(TestCase):
         self._age(started=12 * 3600 + 1)
         self.assertEqual(self.client.get(reverse("home")).status_code, 302)
 
+    def test_login_history_lists_who_is_logged_in_now(self):
+        admin, user = self.client_class(), self.client_class()
+        admin.post(reverse("login"), {"username": "boss@example.com", "password": self.PASSWORD})
+        r = admin.get(reverse("m_logins"))
+        self.assertEqual([u.email for u in r.context["online"]], ["boss@example.com"])
+        user.post(reverse("login"), {"username": "u@example.com", "password": self.PASSWORD})
+        r = admin.get(reverse("m_logins"))
+        self.assertEqual({u.email for u in r.context["online"]}, {"boss@example.com", "u@example.com"})
+        self.assertContains(r, "Currently logged in")
+        user.post(reverse("logout"))  # logging out removes the person at once
+        r = admin.get(reverse("m_logins"))
+        self.assertEqual([u.email for u in r.context["online"]], ["boss@example.com"])
+
+    def test_idle_user_drops_off_the_logged_in_list_before_visiting_again(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.client.post(reverse("login"), {"username": "u@example.com", "password": self.PASSWORD})
+        self.assertEqual(list(User.online()), [User.objects.get(email="u@example.com")])
+        User.objects.filter(email="u@example.com").update(last_seen=timezone.now() - timedelta(hours=2, seconds=5))
+        self.assertEqual(list(User.online()), [])
+        User.objects.filter(email="u@example.com").update(last_seen=timezone.now(),
+                                                          signed_in_at=timezone.now() - timedelta(hours=12, seconds=5))
+        self.assertEqual(list(User.online()), [])
+
+    def test_deactivated_user_is_not_listed_and_activity_refreshes_last_seen(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        self.client.post(reverse("login"), {"username": "u@example.com", "password": self.PASSWORD})
+        old = timezone.now() - timedelta(minutes=30)
+        User.objects.filter(email="u@example.com").update(last_seen=old)
+        self._age(seen=61)
+        self.client.get(reverse("home"))
+        self.assertGreater(User.objects.get(email="u@example.com").last_seen, old)
+        User.objects.filter(email="u@example.com").update(is_active=False)
+        self.assertEqual(list(User.online()), [])
+
+    def test_logged_in_list_is_admin_only_and_second_device_does_not_list_twice(self):
+        first, second = self.client_class(), self.client_class()
+        for c in (first, second):
+            c.post(reverse("login"), {"username": "u@example.com", "password": self.PASSWORD})
+        self.assertEqual(User.online().filter(email="u@example.com").count(), 1)
+        self.assertEqual(second.get(reverse("m_logins")).status_code, 403)
+
     def test_security_headers(self):
         r = self.client.get(reverse("login"))
         self.assertIn("script-src 'self'", r["Content-Security-Policy"])

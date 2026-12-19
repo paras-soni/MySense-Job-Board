@@ -1,24 +1,22 @@
-import json
-import re
-from functools import lru_cache
-from pathlib import Path
-
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
 from jobsearch.states import BY_ABBR, STATES, spellings
 
-DATA_FILE = Path(__file__).resolve().parent / "data" / "clients.json"
+from .models import ClientAlias, ClientState, norm
 
 
-@lru_cache(maxsize=1)
 def load():
-    return json.loads(DATA_FILE.read_text(encoding="utf-8"))
-
-
-def norm(text):
-    """Compare names ignoring case, spaces, underscores and punctuation."""
-    return re.sub(r"[^a-z0-9]", "", text.casefold())
+    """The two lists as [state code, client] pairs, plus other spellings of main-list clients.
+    Read fresh on every request so changes made under Manage show up at once."""
+    data = {"main": [], "rs": [], "aliases": {}}
+    for roster, code, client in ClientState.objects.values_list("roster", "state", "client"):
+        data[roster].append([code, client])
+    for roster in ("main", "rs"):
+        data[roster].sort(key=lambda p: (p[0], p[1].casefold()))
+    for client, alias in ClientAlias.objects.values_list("client", "alias"):
+        data["aliases"].setdefault(client, []).append(alias)
+    return data
 
 
 def label(code):

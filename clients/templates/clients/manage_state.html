@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ state_label }} · Manage clients · MySense{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ state_label }}</h1>
+    <p>{{ roster_name }} · {{ rows|length }} client{{ rows|length|pluralize }}</p>
+  </div>
+  <a class="btn secondary" href="{{ back_url }}">← All states</a>
+</div>
+
+<form method="post" action="{% url 'clients_manage_add' %}" class="card">
+  {% csrf_token %}
+  <input type="hidden" name="list" value="{{ roster }}">
+  <input type="hidden" name="state" value="{{ code }}">
+  <input type="hidden" name="next" value="{{ here }}">
+  <div class="manage-add">
+    <label class="field">Add a client to {{ code }}
+      <input type="text" name="client" list="known-clients" maxlength="120" autocomplete="off" required
+             placeholder="Type a new name or pick an existing client"></label>
+    <button class="btn" type="submit">Add client</button>
+  </div>
+  <datalist id="known-clients">{% for n in client_names %}<option value="{{ n }}">{% endfor %}</datalist>
+</form>
+
+<div class="card flush"><div class="table-wrap">
+  <table class="data">
+    <thead><tr><th>Client</th><th class="right">Actions</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+        <tr><td>
+          <b>{{ r.client }}</b>
+          <details style="margin-top:8px"><summary class="muted">Edit name</summary>
+            <form method="post" action="{% url 'clients_manage_edit' r.pk %}" class="actions" style="margin-top:8px">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ here }}">
+              <input type="text" name="client" value="{{ r.client }}" maxlength="120" required aria-label="Client name">
+              <button class="btn small" type="submit">Save</button>
+            </form>
+            <p class="muted" style="margin:6px 0 0">Renames this client in every state of the {{ roster_name }} list.</p>
+          </details>
+        </td>
+        <td class="right">
+          <button type="button" class="btn small danger secondary"
+            data-confirm-url="{% url 'clients_manage_delete' r.pk %}?{{ back_q }}"
+            data-confirm-message="Remove {{ r.client }} from {{ state_label }}?"
+            data-confirm-danger="1" data-confirm-label="Remove">Remove</button>
+        </td></tr>
+      {% empty %}<tr><td colspan="2" class="muted">No clients in this state yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div></div>
+{% include "sheets/_confirm_dialog.html" %}
+{% endblock %}

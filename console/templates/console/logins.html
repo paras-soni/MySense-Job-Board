@@ -2,6 +2,24 @@
 {% block title %}Login history · MySense{% endblock %}
 {% block content %}
 <div class="page-head"><div><h1>Login history</h1><p>Successful, failed and blocked sign-ins. The latest 1,000 are kept. Resetting a user's password lifts their lockout.</p></div></div>
+<section class="card flush" aria-labelledby="online-title">
+  <div class="pager" style="border-top:0">
+    <h2 id="online-title" style="margin:0;font-size:16px">Currently logged in <span class="pill ok">{{ online|length }}</span></h2>
+    <span class="muted">Active in the last 2 hours</span>
+  </div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Name</th><th>Email</th><th>Network address</th><th>Signed in</th><th>Last active</th></tr></thead>
+      <tbody>
+        {% for u in online %}
+          <tr><td><b>{{ u.name }}</b>{% if u.pk == user.pk %} <span class="pill info">You</span>{% endif %}</td><td>{{ u.email }}</td><td>{{ u.device_ip|default:"-" }}</td>
+            <td>{{ u.signed_in_at|date:"d M Y, H:i" }}</td><td>{{ u.last_seen|timesince }} ago</td></tr>
+        {% empty %}<tr><td colspan="5" class="muted">Nobody is logged in right now.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 <form method="get" class="card">
   <div class="filters">
     <label class="field">Email<input type="text" name="email" value="{{ f.email }}"></label>

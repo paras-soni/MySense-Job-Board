@@ -1,4 +1,6 @@
-"""Rebuild clients/data/clients.json from the Clients workbook.
+"""Replace the Clients lists in the database with the contents of the Clients workbook.
+
+Careful: this overwrites everything, including changes made under Clients > Manage.
 
     python manage.py import_clients "Clients 1.xlsx"
 
@@ -6,16 +8,14 @@ Main list = "Gautam" sheet + "All Portals" sheet, merged. RightSourcing list = "
 State names are normalised to the two-letter code; client spellings that differ between the two
 sheets are mapped to one name (see ALL_PORTALS_NAMES). Duplicates are dropped.
 """
-import json
 import re
-from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 from openpyxl import load_workbook
 
+from clients.models import ClientAlias, ClientState
 from jobsearch.states import BY_ABBR, BY_NAME
-
-DATA_FILE = Path(__file__).resolve().parents[2] / "data" / "clients.json"
 
 # "All Portals" heading -> the name the Gautam sheet uses for the same client.
 ALL_PORTALS_NAMES = {
@@ -133,7 +133,7 @@ def unique(pairs):
 
 
 class Command(BaseCommand):
-    help = "Rebuild the Clients data file from the Clients workbook."
+    help = "Replace the Clients lists in the database with the Clients workbook."
 
     def add_arguments(self, parser):
         parser.add_argument("workbook")
@@ -151,8 +151,14 @@ class Command(BaseCommand):
         for old, new in ALL_PORTALS_NAMES.items():
             if pretty(old).casefold() != pretty(new).casefold():
                 aliases.setdefault(pretty(new), []).append(pretty(old))
-        DATA_FILE.write_text(json.dumps({"main": main, "rs": rs, "aliases": aliases},
-                                        indent=1, ensure_ascii=False), encoding="utf-8")
+        with transaction.atomic():
+            ClientState.objects.all().delete()
+            ClientAlias.objects.all().delete()
+            ClientState.objects.bulk_create(
+                [ClientState(roster=r, state=c, client=n, key=re.sub(r"[^a-z0-9]", "", n.casefold()))
+                 for r, pairs in (("main", main), ("rs", rs)) for c, n in pairs])
+            ClientAlias.objects.bulk_create(
+                [ClientAlias(client=c, alias=a) for c, al in aliases.items() for a in al])
         self.stdout.write(f"Main: {len(gautam)} + {len(portals)} rows -> {len(main)} unique pairs, "
                           f"{len({c for _, c in main})} clients, {len({s for s, _ in main})} states.")
         self.stdout.write(f"RightSourcing: {len(rs)} pairs.")
