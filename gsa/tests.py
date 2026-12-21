@@ -51,6 +51,11 @@ class FiscalYearTests(SimpleTestCase):
         self.assertEqual((d["mie"], d["months"]), (74, {12: 199.5}))
         self.assertEqual(client.build(d, 2027, 12, 2)["total"], "$547")
 
+    def test_city_names_are_cleaned_the_way_gsa_wants(self):
+        self.assertEqual(client.city_url("O'Fallon", "MO", 2027).split("/city/")[1].split("/")[0], "O%20Fallon")
+        self.assertEqual(client.city_url("East St. Louis", "IL", 2027).split("/city/")[1].split("/")[0], "East%20St%20Louis")
+        self.assertEqual(client.city_url("Wilkes-Barre", "PA", 2027).split("/city/")[1].split("/")[0], "Wilkes%20Barre")
+
     def test_parse_empty(self):
         self.assertEqual(client.parse({"rates": []}), [])
         self.assertEqual(client.parse({}), [])
@@ -166,3 +171,20 @@ class GsaViewTests(TestCase):
             urlopen.side_effect = urllib.error.HTTPError("u", code, "m", {}, None)
             with self.assertRaisesMessage(client.GsaError, text):
                 client.fetch(client.zip_url("10001", 2027 + code))
+
+    @mock.patch("gsa.client.urllib.request.urlopen")
+    def test_connection_problems_show_the_real_cause(self, urlopen):
+        import urllib.error
+        urlopen.side_effect = urllib.error.URLError(OSError("[WinError 10060] timed out"))
+        with self.assertRaisesMessage(client.GsaError, "WinError 10060"):
+            client.fetch(client.zip_url("10001", 2001))
+
+    @mock.patch("gsa.client._certifi_context", return_value="ctx")
+    @mock.patch("gsa.client.urllib.request.urlopen")
+    def test_certificate_failure_is_retried_with_certifi(self, urlopen, _ctx):
+        import io, json, ssl, urllib.error
+        good = mock.MagicMock()
+        good.__enter__.return_value = io.BytesIO(json.dumps(api_answer()).encode())
+        urlopen.side_effect = [urllib.error.URLError(ssl.SSLCertVerificationError("bad cert")), good]
+        self.assertTrue(client.fetch(client.zip_url("10001", 2002)))
+        self.assertEqual(urlopen.call_count, 2)

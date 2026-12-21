@@ -7,6 +7,7 @@ Only two of the API's endpoints are needed for a search:
 import json
 import re
 import socket
+import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -36,11 +37,29 @@ def calendar_year(fy, month):
 
 
 def city_url(city, state, year):
-    return f"{BASE}/city/{urllib.parse.quote(city, safe='')}/state/{state}/year/{year}"
+    return f"{BASE}/city/{urllib.parse.quote(clean_city(city), safe='')}/state/{state}/year/{year}"
 
 
 def zip_url(zip_code, year):
     return f"{BASE}/zip/{zip_code}/year/{year}"
+
+
+def _open(req, context=None):
+    with urllib.request.urlopen(req, timeout=15, context=context) as resp:
+        return resp.read().decode("utf-8")
+
+
+def _cause(e):
+    reason = getattr(e, "reason", e)
+    return f"{type(reason).__name__}: {reason}"
+
+
+def _certifi_context():
+    try:
+        import certifi
+    except ImportError:
+        return None
+    return ssl.create_default_context(cafile=certifi.where())
 
 
 def fetch(url):
@@ -48,10 +67,17 @@ def fetch(url):
     if cached is not None:
         return cached
     req = urllib.request.Request(url, headers={
-        "X-Api-Key": settings.GSA_API_KEY, "Accept": "application/json"})
+        "X-Api-Key": settings.GSA_API_KEY, "Accept": "application/json",
+        "User-Agent": "MySense/2.7 (+per-diem lookup)"})
     try:
-        with urllib.request.urlopen(req, timeout=12) as resp:
-            body = resp.read().decode("utf-8")
+        try:
+            body = _open(req)
+        except urllib.error.URLError as e:
+            # Not an HTTP answer: certificate trouble is retried with certifi's CA list.
+            if isinstance(getattr(e, "reason", None), ssl.SSLCertVerificationError) and _certifi_context():
+                body = _open(req, _certifi_context())
+            else:
+                raise
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise GsaError("The GSA API key was rejected. Ask the admin to check GSA_API_KEY.")
@@ -61,14 +87,27 @@ def fetch(url):
         if e.code in (400, 404):
             raise GsaError("No rates found for that place and year.")
         raise GsaError(f"The GSA service returned an error ({e.code}). Try again shortly.")
-    except (urllib.error.URLError, socket.timeout, TimeoutError):
-        raise GsaError("Could not reach the GSA service. Check the internet connection and try again.")
+    except ssl.SSLError as e:
+        raise GsaError(f"Secure connection to GSA failed ({_cause(e)}). On the server PC this is usually "
+                       "antivirus or a proxy scanning HTTPS; ask the admin to run: manage.py gsa_check")
+    except (urllib.error.URLError, socket.timeout, TimeoutError, OSError) as e:
+        if isinstance(getattr(e, "reason", None), ssl.SSLError):
+            raise GsaError(f"Secure connection to GSA failed ({_cause(e)}). On the server PC this is usually "
+                           "antivirus or a proxy scanning HTTPS; ask the admin to run: manage.py gsa_check")
+        raise GsaError(f"Could not reach api.gsa.gov from the server PC ({_cause(e)}). "
+                       "Check its internet, firewall or proxy; the admin can run: manage.py gsa_check")
     try:
         data = json.loads(body)
     except ValueError:
         raise GsaError("The GSA service sent an unreadable answer. Try again shortly.")
     cache.set(url, data, CACHE_SECONDS)
     return data
+
+
+def clean_city(city):
+    """GSA wants no periods, and spaces instead of apostrophes and hyphens."""
+    city = city.replace(".", "").replace("'", " ").replace("-", " ")
+    return " ".join(city.split())
 
 
 def _num(v):
