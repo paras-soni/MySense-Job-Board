@@ -25,6 +25,7 @@ urlpatterns = [
     path("", include("sheets.urls")),
     path("", include("jobsearch.urls")),
     path("", include("clients.urls")),
+    path("", include("gsa.urls")),
 ]
 
 if settings.ENABLE_DJANGO_ADMIN:

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}GSA per diem · MySense{% endblock %}
+{% block content %}
+<div class="gsa">
+  <div class="gsa-top">
+    <h1>GSA per diem</h1>
+    <span class="meta">FY{{ fy_default }} · Oct {{ fy_default|add:"-1" }} – Sep {{ fy_default }}</span>
+  </div>
+
+  <nav class="gsa-tabs" aria-label="Search by">
+    <a href="?mode=city"{% if mode == 'city' %} class="on" aria-current="page"{% endif %}>State + city</a>
+    <a href="?mode=zip"{% if mode == 'zip' %} class="on" aria-current="page"{% endif %}>ZIP code</a>
+  </nav>
+
+  <form method="get">
+    <input type="hidden" name="mode" value="{{ mode }}">
+    <input type="hidden" name="go" value="1">
+    {% if mode == 'zip' %}
+    <div class="gsa-row zip">
+      <input type="text" name="zip" value="{{ zip }}" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="ZIP code, e.g. 10001" aria-label="ZIP code" required>
+      <button type="submit" class="btn">Calculate</button>
+    </div>
+    {% else %}
+    <div class="gsa-row">
+      <select name="state" aria-label="State" required>
+        <option value="">State</option>
+        {% for abbr, name in states %}<option value="{{ abbr }}"{% if state == abbr %} selected{% endif %}>{{ abbr }} - {{ name }}</option>{% endfor %}
+      </select>
+      <input type="text" name="city" value="{{ city }}" maxlength="60" autocomplete="off" placeholder="City, e.g. New York City" aria-label="City" required>
+      <button type="submit" class="btn">Calculate</button>
+    </div>
+    {% endif %}
+    <div class="gsa-opts">Rates for
+      <select name="month" aria-label="Month">{% for n, name in months %}<option value="{{ n }}"{% if month == n|stringformat:"d" %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+      <select name="fy" aria-label="Fiscal year">{% for y in fy_options %}<option value="{{ y }}"{% if fy == y|stringformat:"d" %} selected{% endif %}>FY{{ y }}</option>{% endfor %}</select>
+    </div>
+  </form>
+
+  {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+
+  {% for r in results %}
+  <section class="gsa-res" aria-label="Rates for {{ r.city }}">
+    <div class="gsa-place">{{ r.city }}{% if r.state %}, {{ r.state }}{% endif %}{% if r.county %} <span>· {{ r.county }}</span>{% endif %}{% if r.zip %} <span>· {{ r.zip }}</span>{% endif %}</div>
+    <div class="gsa-big">{{ r.total }}</div>
+    <div class="gsa-sub">{{ r.days }} days · {{ r.month_name }} {{ r.year }}</div>
+    <div class="gsa-eq">
+      <div><b>{{ r.lodging }}</b><small>Lodging / night</small></div><span class="op">+</span>
+      <div><b>{{ r.mie }}</b><small>M&amp;IE / day</small></div><span class="op">=</span>
+      <div><b>{{ r.daily }}</b><small>Per day</small></div><span class="op">×</span>
+      <div><b>{{ r.days }}</b><small>Days</small></div>
+    </div>
+    <div class="gsa-months">{% for m in r.grid %}<div{% if m.now %} class="now"{% endif %}>{{ m.name }}<b>{{ m.lodging }}</b></div>{% endfor %}</div>
+  </section>
+  {% endfor %}
+  {% if results %}<p class="gsa-cap">Lodging per night by month. Total = (lodging + M&amp;IE) × {{ days }} days.</p>{% endif %}
+</div>
+{% endblock %}

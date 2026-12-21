@@ -149,3 +149,10 @@ Admins see three categories in the sidebar: **General** (Overview, Users), **Por
 ```bash
 python manage.py test
 ```
+
+## GSA per diem (v2.7)
+Users (not admins) get a **GSA** page: pick State + City or enter a ZIP, and it shows
+(lodging for the month + M&IE) x days from the GSA per-diem API. Fiscal year defaults to the current
+one (FY2027 until September 2027). Add `GSA_API_KEY=<your key>` to `.env` (free at
+https://api.data.gov/signup/); without it the shared `DEMO_KEY` is used, which is heavily rate limited.
+The server needs internet access to `api.gsa.gov`.

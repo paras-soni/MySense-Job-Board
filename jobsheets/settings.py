@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     "jobsearch",
     "console",
     "clients",
+    "gsa",
 ]
 
 MIDDLEWARE = [
@@ -115,6 +116,9 @@ LOGOUT_REDIRECT_URL = "login"
 
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "Asia/Kolkata"
+
+# GSA per-diem API (free key from https://api.data.gov/signup/). DEMO_KEY works but is tightly limited.
+GSA_API_KEY = os.environ.get("GSA_API_KEY") or "DEMO_KEY"
 USE_I18N = True
 USE_TZ = True
 
